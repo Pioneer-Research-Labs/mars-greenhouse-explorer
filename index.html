@@ -14,18 +14,18 @@
 :root {
   --bg: #fbfaf7; --fg: #1f2328; --muted: #5b636b; --rule: #e2ded6; --accent: #2f6f4f; --panel: #f3f1ec;
   --ramp0: #ece6d9; --ramp1: #d6e3b8; --ramp2: #8dbb72; --ramp3: #2f6f4f; --nodata: #f6f3ee;
-  --cold: #4a7fb5; --hot: #c0562b; --line: #1f2328; --boil: #cfc9be; --boil2: #b3ab9d;
+  --cold: #4a7fb5; --hot: #c0562b; --line: #1f2328; --boil: #cfc9be; --boil2: #b3ab9d; --red0: #efc3b0; --red1: #b23c22;
   --f-display: "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
   --f-body: "IBM Plex Sans", system-ui, sans-serif; --f-mono: "IBM Plex Mono", ui-monospace, monospace;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
   --bg: #16181b; --fg: #e6e6e3; --muted: #a2a8ae; --rule: #2e3237; --accent: #7cc39b; --panel: #1d2024;
   --ramp0: #26292a; --ramp1: #33452c; --ramp2: #4f7d45; --ramp3: #8fd19e; --nodata: #1a1c1f;
-  --cold: #8db4e2; --hot: #e59a76; --line: #e6e6e3; --boil: #3a3d40; --boil2: #4b4f53; color-scheme: dark; } }
+  --cold: #8db4e2; --hot: #e59a76; --line: #e6e6e3; --boil: #3a3d40; --boil2: #4b4f53; --red0: #5c3328; --red1: #e0775c; color-scheme: dark; } }
 :root[data-theme="dark"] {
   --bg: #16181b; --fg: #e6e6e3; --muted: #a2a8ae; --rule: #2e3237; --accent: #7cc39b; --panel: #1d2024;
   --ramp0: #26292a; --ramp1: #33452c; --ramp2: #4f7d45; --ramp3: #8fd19e; --nodata: #1a1c1f;
-  --cold: #8db4e2; --hot: #e59a76; --line: #e6e6e3; --boil: #3a3d40; --boil2: #4b4f53; color-scheme: dark; }
+  --cold: #8db4e2; --hot: #e59a76; --line: #e6e6e3; --boil: #3a3d40; --boil2: #4b4f53; --red0: #5c3328; --red1: #e0775c; color-scheme: dark; }
 * { box-sizing: border-box; }
 body { background: var(--bg); color: var(--fg); font: 15px/1.5 var(--f-body); margin: 0; }
 main { max-width: 1120px; margin: 0 auto; padding-block: 28px 56px;
@@ -78,6 +78,7 @@ h2 { font: 700 1.3rem/1.2 var(--f-display); color: var(--fg); margin: 0 0 10px; 
 .seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .swatch { width: 14px; height: 10px; border-radius: 2px; display: inline-block;
   background: repeating-linear-gradient(135deg, var(--boil) 0 3px, var(--boil2) 3px 6px); }
+.swatch.hot { background: linear-gradient(90deg, var(--red0), var(--red1)); }
 #map { cursor: crosshair; }
 </style>
 </head>
@@ -95,6 +96,7 @@ h2 { font: 700 1.3rem/1.2 var(--f-display); color: var(--fg); margin: 0 0 10px; 
         <span class="seg" role="group" aria-label="Cover type"><button type="button" id="m-slab" aria-pressed="true">Solid slab</button><button type="button" id="m-stack" aria-pressed="false">Sheet stack</button></span>
         <label class="toggle"><input type="checkbox" id="lowe"> Low-e coating</label>
         <span class="legend">liquid water: 0% <span class="ramp" id="ramp"></span> all year</span>
+        <span class="legend"><span class="swatch hot"></span> above 45 °C for 10 %+ of the year</span>
         <span class="legend"><span class="swatch"></span> boils</span>
         <span class="key"><span><svg width="12" height="12"><circle cx="6" cy="6" r="4.5" fill="var(--accent)"/></svg>biological</span><span><svg width="12" height="12"><rect x="2" y="2" width="8" height="8" fill="none" stroke="var(--fg)" stroke-width="1.6"/></svg>abiological</span></span>
       </div>
@@ -125,7 +127,7 @@ h2 { font: 700 1.3rem/1.2 var(--f-display); color: var(--fg); margin: 0 0 10px; 
   <section class="notes">
     <h2>About this figure</h2>
     <p>Each point on the map is a greenhouse cover over a pond of salty water (brine) mixed with soil, at 40°N on Mars. Light through: the share of sunlight the cover lets straight through. Heat lost: how much heat leaks out through the cover, per square metre and per degree of temperature difference (W/m²K).</p>
-    <p>Shading: the share of the third Mars year that the top of the pond is at least half liquid (−3.4 °C or warmer for this brine). Dashed line: at least 100 sols in a row with liquid water, night included. Striped: the pond reaches 100 °C at some point, where it would boil and the model no longer applies.</p>
+    <p>Shading: the share of the third Mars year that the top of the pond is at least half liquid (−3.4 °C or warmer for this brine). Dashed line: at least 100 sols in a row with liquid water, night included. Red: the pond is above 45 °C, too warm for photosynthesis, for at least 10 % of the year (darker red: more of the year). Striped: the pond reaches 100 °C at some point, where it would boil and the model no longer applies.</p>
     <p>Solid slab: click anywhere. The values come from the four nearest model runs; where we checked, they were within about 1 °C of a direct run. Aerogels and sheet stacks move along their own line, and every tick on it is a separate run. Sheet-stack mode shows all 672 stacks we ran, one line per sheet clarity. Glass and film have no low-e option.</p>
     <p>Model: a 1-D heat model of the cover, the pond and ice-rich ground to 45 m depth, run for four Mars years in 2-minute steps. Sunlight, air temperature and sky infrared come from the Mars Climate Database v6.2 (climatology scenario), one repeating climate year. It leaves out walls and edges, plants, and dust or frost on the cover, and treats sunlight as one broad band. The low-e coating's optics are assumed.</p>
     <p>Materials: silica and silanized cellulose aerogel from published values compiled in Pioneer's Memo 1.2 (silica at 25 mm, as in Wordsworth et al. 2019); Pioneer cellulose aerogel measured in our lab; polar bear fur after Leroy et al. 2024; noble rhubarb after Feng et al. 2023. Photos: Wikimedia Commons, credited under each photo.</p>
@@ -141,6 +143,7 @@ h2 { font: 700 1.3rem/1.2 var(--f-display); color: var(--fg); margin: 0 0 10px; 
   const el = (t, a = {}, p) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; };
   const LINE = 100;                                  // sols: longest unbroken liquid spell in year 3
   const NB = D.n_bins, BOIL = D.boil;
+  const HOT = 45, HOT_ON = 0.10, HOT_FULL = 0.40;     // red from 10 % of year 3 above 45 °C, darkest at 40 %
   let lowe = false, mode = 'slab', sel = { kind: 'mat', id: 'pioneer_cellulose_aerogel', L: 10 };
   const eps = () => (lowe ? '0.1' : '0.9');
 
@@ -204,17 +207,19 @@ h2 { font: 700 1.3rem/1.2 var(--f-display); color: var(--fg); margin: 0 0 10px; 
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     const ctx = cv.getContext('2d'); ctx.scale(dpr, dpr);
     ctx.fillStyle = css('--nodata'); ctx.fillRect(0, 0, W, H);
-    const nx = Math.ceil(W / s), ny = Math.ceil(H / s), V = new Array(nx * ny), S = new Array(nx * ny), B = new Array(nx * ny);
+    const nx = Math.ceil(W / s), ny = Math.ceil(H / s), V = new Array(nx * ny), S = new Array(nx * ny), B = new Array(nx * ny), R = new Array(nx * ny);
     for (let a = 0; a < ny; a++) for (let b = 0; b < nx; b++) {
       const x = b * s + s / 2, y = a * s + s / 2, k = a * nx + b;
       const C = (x < pad.l || x > xG(GMAX) || y > H - pad.b || y < pad.t) ? null : corners(Ty(y), Gx(x));
       if (!C) { V[k] = null; continue; }
       V[k] = 100 * gridAt('liquid', 0, 0, C); S[k] = gridAt('spell', 0, 0, C); B[k] = gridAt('tmax', 0, 0, C) >= BOIL;
+      R[k] = gridAt('hot', 0, 0, C);
     }
-    const boil = [css('--boil'), css('--boil2')];
+    const boil = [css('--boil'), css('--boil2')], r0 = hex(css('--red0')), r1 = hex(css('--red1'));
+    const red = h => { const f = Math.min(1, (h - HOT_ON) / (HOT_FULL - HOT_ON)); return r0.map((c, q) => Math.round(c + f * (r1[q] - c))); };
     for (let a = 0; a < ny; a++) for (let b = 0; b < nx; b++) {
       const k = a * nx + b, v = V[k]; if (v == null) continue;
-      ctx.fillStyle = B[k] ? boil[Math.floor((a + b) / 2) % 2] : `rgb(${rampColor(v)})`;
+      ctx.fillStyle = B[k] ? boil[Math.floor((a + b) / 2) % 2] : `rgb(${R[k] >= HOT_ON ? red(R[k]) : rampColor(v)})`;
       ctx.fillRect(b * s, a * s, s, s);
     }
     ctx.fillStyle = css('--line');                     // dashed 100-sol line, not drawn in boiling cells
@@ -234,7 +239,7 @@ h2 { font: 700 1.3rem/1.2 var(--f-display); color: var(--fg); margin: 0 0 10px; 
     const L = panelsNow().filter(p => p.T1 === T1);
     return L.find(p => p.N === N) || L.reduce((a, b) => (b.N > a.N ? b : a));
   }
-  const stepLab = (m, v) => (m.unit === 'bracts' ? `${v} bract${v > 1 ? 's' : ''}` : `${v} mm`);
+  const stepLab = (m, v) => (m.unit === 'mm' || !m.unit ? `${v} mm` : `${v} ${m.unit.replace(/s$/, '')}${v > 1 ? 's' : ''}`);
   function steps(m) {                                // the points a preset moves along: thickness, bracts or sheets
     if (m.thick) return m.thick.map(t => ({ v: t.L, tau: t.tau, G: t.G, lab: stepLab(m, t.L) }));
     if (m.stack) return panelsNow().filter(p => p.T1 === m.stack.T1).sort((a, b) => a.N - b.N)
@@ -353,7 +358,7 @@ h2 { font: 700 1.3rem/1.2 var(--f-display); color: var(--fg); margin: 0 0 10px; 
     const rows = C.ij.map(([a, b]) => rowOf(A, D.grid.cell[a][b]));
     const S = ['mean', 'min', 'max'].reduce((o, k) => { o[k] = rows[0][k].map((_, n) => rows.reduce((t, r, q) => t + C.w[q] * r[k][n], 0)); return o; }, {});
     const g = k => gridAt(k, 0, 0, C);
-    const s = { mean: g('mean'), min: g('min'), max: g('max'), tmax: g('tmax'), liquid_time: g('liquid'), spell: Math.round(g('spell')) };
+    const s = { mean: g('mean'), min: g('min'), max: g('max'), tmax: g('tmax'), liquid_time: g('liquid'), spell: Math.round(g('spell')), hot_time: g('hot') };
     s.boils = s.tmax >= BOIL; s.bin = earthBin(s.mean, s.max, s.liquid_time, s.spell);
     return { label: `Your cover: ${Math.round(sel.tau * 100)} % light, ${sel.G < 1 ? sel.G.toFixed(2) : sel.G.toFixed(1)} W/m²K${lowe ? ', low-e' : ', plain'}`, s, S };
   }
@@ -368,6 +373,7 @@ h2 { font: 700 1.3rem/1.2 var(--f-display); color: var(--fg); margin: 0 0 10px; 
     el('stop', { offset: 0, 'stop-color': css('--cold'), 'stop-opacity': 0.08 }, fz); el('stop', { offset: 1, 'stop-color': css('--cold'), 'stop-opacity': 0.32 }, fz);
     el('rect', { x: p.l, y: y(D.t_liquid), width: Wt - p.l - p.r, height: y(-22) - y(D.t_liquid), fill: 'url(#fz)' }, svg);
     el('rect', { x: p.l, y: y(-22), width: Wt - p.l - p.r, height: y(LO) - y(-22), fill: css('--cold'), opacity: 0.32 }, svg);
+    el('rect', { x: p.l, y: y(BOIL), width: Wt - p.l - p.r, height: y(HOT) - y(BOIL), fill: css('--hot'), opacity: 0.16 }, svg);
     el('rect', { x: p.l, y: y(HI), width: Wt - p.l - p.r, height: y(BOIL) - y(HI), fill: css('--hot'), opacity: 0.38 }, svg);
     const ax = el('g', { fill: css('--muted'), 'font-size': 11, 'font-family': css('--f-mono') }, svg);
     for (const v of [-80, -40, 0, 40, 80]) {
@@ -389,6 +395,7 @@ h2 { font: 700 1.3rem/1.2 var(--f-display); color: var(--fg); margin: 0 0 10px; 
     el('text', { x: p.l + 149, y: p.t + 16.5 }, key).textContent = 'daily mean';
     el('text', { x: Wt - p.r - 4, y: y(-12), 'text-anchor': 'end', fill: css('--cold'), 'font-size': 12 }, svg).textContent = 'Mostly frozen';
     el('text', { x: Wt - p.r - 4, y: y(104), 'text-anchor': 'end', fill: css('--hot'), 'font-size': 12 }, svg).textContent = 'Boiling';
+    el('text', { x: Wt - p.r - 4, y: y(50), 'text-anchor': 'end', fill: css('--hot'), 'font-size': 12 }, svg).textContent = 'Too warm for photosynthesis';
     let up = '', dn = '';
     for (let k = 0; k < n; k++) up += `${k ? 'L' : 'M'}${x(k).toFixed(1)},${y(S.max[k]).toFixed(1)}`;
     for (let k = n - 1; k >= 0; k--) dn += `L${x(k).toFixed(1)},${y(S.min[k]).toFixed(1)}`;
@@ -406,7 +413,8 @@ h2 { font: 700 1.3rem/1.2 var(--f-display); color: var(--fg); margin: 0 0 10px; 
     $('sel').textContent = c.label;
     const f = v => `${v > 0 ? '+' : ''}${v.toFixed(0)} °C`;
     $('stats').innerHTML = [['Year mean', f(s.mean)], ['Coldest', f(s.min)], ['Warmest', f(s.max)],
-      ['Liquid water', `${Math.round(s.liquid_time * 100)}% of year`], ['Longest liquid spell', `${s.spell} sols`]]
+      ['Liquid water', `${Math.round(s.liquid_time * 100)}% of year`], ['Longest liquid spell', `${s.spell} sols`],
+      ['Above 45 °C', `${Math.round(s.hot_time * 100)}% of year`]]
       .map(([k, v]) => `<div class="stat"><div class="v">${v}</div><div class="k">${k}</div></div>`).join('');
     const w = $('warn');
     if (s.boils) { w.hidden = false; w.textContent = 'The pond reaches 100 °C, where it would boil and the cover would have to hold pressure like a vessel. The model is not valid there. Shown as computed.'; }
@@ -441,8 +449,9 @@ h2 { font: 700 1.3rem/1.2 var(--f-display); color: var(--fg); margin: 0 0 10px; 
     const m = sel.kind === 'mat' ? D.materials.find(q => q.id === sel.id) : null;
     if (m && (m.thick || m.stack)) {
       const cur = matPos(m, matL(m)).v;
-      B.hidden = false; B.innerHTML = `<b>${m.unit === 'bracts' ? 'Bracts' : m.thick ? 'Thickness' : 'Sheets'}</b>`;
-      for (const q of steps(m)) chip(m.thick && m.unit !== 'bracts' ? q.lab : String(q.v), q.v === cur, () => select({ kind: 'mat', id: m.id, L: q.v }));
+      const unit = m.stack ? 'Sheets' : m.unit && m.unit !== 'mm' ? m.unit[0].toUpperCase() + m.unit.slice(1) : 'Thickness';
+      B.hidden = false; B.innerHTML = `<b>${unit}</b>`;
+      for (const q of steps(m)) chip(unit === 'Thickness' ? q.lab : String(q.v), q.v === cur, () => select({ kind: 'mat', id: m.id, L: q.v }));
     } else if (sel.kind === 'panel') {
       const T1 = D.panels[sel.i].T1;
       B.hidden = false; B.innerHTML = '<b>Sheets</b>';
