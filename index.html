@@ -159,7 +159,7 @@ h2 { font: 700 1.3rem/1.2 var(--f-display); color: var(--fg); margin: 0 0 10px; 
 
   // ---- map geometry ----
   const GMIN = 0.03, GMAX = 100, GOFF = 250;          // off-scale column for "no insulation"
-  const pad = { l: 54, r: 14, t: 10, b: 46 };
+  const pad = { l: 54, r: 14, t: 10, b: 60 };
   let W = 0, H = 0;
   const xG = G => { const g = G == null ? GOFF : Math.min(G, GOFF);
     return pad.l + (Math.log(g) - Math.log(GMIN)) / (Math.log(GOFF) - Math.log(GMIN)) * (W - pad.l - pad.r); };
@@ -189,7 +189,7 @@ h2 { font: 700 1.3rem/1.2 var(--f-display); color: var(--fg); margin: 0 0 10px; 
 
   const hex = h => [1, 3, 5].map(k => parseInt(h.slice(k, k + 2), 16));
   function rampColor(v) {
-    const stops = [[0, hex(css('--ramp0'))], [25, hex(css('--ramp1'))], [60, hex(css('--ramp2'))], [100, hex(css('--ramp3'))]];
+    const stops = [[0, hex(css('--ramp0'))], [40, hex(css('--ramp1'))], [75, hex(css('--ramp2'))], [100, hex(css('--ramp3'))]];
     v = Math.max(0, Math.min(100, v));
     for (let k = 0; k < stops.length - 1; k++) if (v <= stops[k + 1][0]) {
       const f = (v - stops[k][0]) / (stops[k + 1][0] - stops[k][0]);
@@ -224,7 +224,7 @@ h2 { font: 700 1.3rem/1.2 var(--f-display); color: var(--fg); margin: 0 0 10px; 
       const cross = q => V[q] != null && !B[q] && (v >= LINE) !== (S[q] >= LINE);
       if ((cross(r) || cross(d)) && (a + b) % 3) ctx.fillRect(b * s + 1, a * s + 1, 1.4, 1.4);
     }
-    const rc = $('ramp'); const st = [0, 25, 60, 100].map(v => `rgb(${rampColor(v)}) ${v}%`);
+    const rc = $('ramp'); const st = [0, 40, 75, 100].map(v => `rgb(${rampColor(v)}) ${v}%`);
     rc.style.background = `linear-gradient(90deg, ${st.join(',')})`;
   }
 
@@ -260,9 +260,12 @@ h2 { font: 700 1.3rem/1.2 var(--f-display); color: var(--fg); margin: 0 0 10px; 
     el('text', { x: xG(GOFF) - 4, y: H - pad.b + 15, 'text-anchor': 'end' }, ax).textContent = 'none';
     el('line', { x1: xG(GMAX) + 4, x2: xG(GMAX) + 4, y1: pad.t, y2: H - pad.b, stroke: css('--rule'), 'stroke-dasharray': '2 3' }, svg);
     const title = { 'text-anchor': 'middle', 'font-size': 15, 'font-weight': 700, fill: css('--fg'), 'font-family': css('--f-body') };
-    el('text', { ...title, x: (pad.l + xG(GMAX)) / 2, y: H - 6 }, svg).textContent = 'Heat lost, W/m²K (log scale)  →  less insulation';
+    el('text', { ...title, x: (pad.l + xG(GMAX)) / 2, y: H - 22 }, svg).textContent = 'Heat loss, W/m²K (log scale)';
+    const end = { 'font-size': 11.5, fill: css('--muted'), 'font-family': css('--f-body') };
+    el('text', { ...end, x: pad.l, y: H - 5, 'text-anchor': 'start' }, svg).textContent = '← more insulation';
+    el('text', { ...end, x: xG(GOFF), y: H - 5, 'text-anchor': 'end' }, svg).textContent = 'less insulation →';
     const yl = el('text', { ...title, x: 15, y: (pad.t + H - pad.b) / 2, transform: `rotate(-90 15 ${(pad.t + H - pad.b) / 2})` }, svg);
-    yl.textContent = 'Light through';
+    yl.textContent = '% Light Through';
     const m0 = sel.kind === 'mat' ? D.materials.find(q => q.id === sel.id) : null;
     const st = mode === 'slab' && m0 ? steps(m0) : null;
     if (st) {                                          // the selected preset's line: thickness or sheet count
@@ -324,11 +327,12 @@ h2 { font: 700 1.3rem/1.2 var(--f-display); color: var(--fg); margin: 0 0 10px; 
   });
 
   // ---- the selected cover: label, summary, trace ----
-  function earthBin(mean, tmax, liq) {                // precompute/earth_bins.py
+  function earthBin(mean, tmax, liq, spell) {         // precompute/earth_bins.py
     for (const [lim, b] of [[100, 15], [85, 14], [70, 13], [55, 12], [45, 11]]) if (tmax >= lim) return b;
     if (tmax < -1.7) return mean < -50 ? 1 : (mean < -30 ? 2 : 3);
     if (mean >= 15) return 10;
-    for (const [lim, b] of [[0.15, 4], [0.30, 5], [0.45, 6], [0.60, 7], [0.80, 8]]) if (liq < lim) return b;
+    if (spell < 100) return liq < 0.45 && (liq < 0.25 || spell < 30) ? 4 : 5;
+    for (const [lim, b] of [[0.25, 4], [0.45, 5], [0.60, 6], [0.75, 7], [0.90, 8]]) if (liq < lim) return b;
     return 9;
   }
   async function current() {
@@ -350,7 +354,7 @@ h2 { font: 700 1.3rem/1.2 var(--f-display); color: var(--fg); margin: 0 0 10px; 
     const S = ['mean', 'min', 'max'].reduce((o, k) => { o[k] = rows[0][k].map((_, n) => rows.reduce((t, r, q) => t + C.w[q] * r[k][n], 0)); return o; }, {});
     const g = k => gridAt(k, 0, 0, C);
     const s = { mean: g('mean'), min: g('min'), max: g('max'), tmax: g('tmax'), liquid_time: g('liquid'), spell: Math.round(g('spell')) };
-    s.boils = s.tmax >= BOIL; s.bin = earthBin(s.mean, s.max, s.liquid_time);
+    s.boils = s.tmax >= BOIL; s.bin = earthBin(s.mean, s.max, s.liquid_time, s.spell);
     return { label: `Your cover: ${Math.round(sel.tau * 100)} % light, ${sel.G < 1 ? sel.G.toFixed(2) : sel.G.toFixed(1)} W/m²K${lowe ? ', low-e' : ', plain'}`, s, S };
   }
 
@@ -378,6 +382,11 @@ h2 { font: 700 1.3rem/1.2 var(--f-display); color: var(--fg); margin: 0 0 10px; 
     const title = { 'text-anchor': 'middle', 'font-size': 15, 'font-weight': 700, fill: css('--fg'), 'font-family': css('--f-body') };
     el('text', { ...title, x: (p.l + Wt - p.r) / 2, y: Ht - 6 }, svg).textContent = 'Mars years (one = 687 Earth days)';
     el('text', { ...title, x: 16, y: (p.t + Ht - p.b) / 2, transform: `rotate(-90 16 ${(p.t + Ht - p.b) / 2})` }, svg).textContent = 'Pond temperature, °C';
+    const key = el('g', { 'font-size': 11.5, fill: css('--muted'), 'font-family': css('--f-body') }, svg);
+    el('rect', { x: p.l + 8, y: p.t + 8, width: 16, height: 9, fill: css('--fg'), opacity: 0.18 }, key);
+    el('text', { x: p.l + 29, y: p.t + 16.5 }, key).textContent = 'daily low to high';
+    el('line', { x1: p.l + 128, x2: p.l + 144, y1: p.t + 12.5, y2: p.t + 12.5, stroke: css('--fg'), 'stroke-width': 1.3 }, key);
+    el('text', { x: p.l + 149, y: p.t + 16.5 }, key).textContent = 'daily mean';
     el('text', { x: Wt - p.r - 4, y: y(-12), 'text-anchor': 'end', fill: css('--cold'), 'font-size': 12 }, svg).textContent = 'Mostly frozen';
     el('text', { x: Wt - p.r - 4, y: y(104), 'text-anchor': 'end', fill: css('--hot'), 'font-size': 12 }, svg).textContent = 'Boiling';
     let up = '', dn = '';
