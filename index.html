@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mars greenhouse cover explorer</title>
+<meta name="description" content="How much light a greenhouse cover lets through against how well it holds heat, and how long a brine pond under it on Mars stays liquid. Pioneer Labs.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@600&family=IBM+Plex+Sans:wght@400;600&display=swap">
+<style>
+/* Layout: map and Earth photo side by side (stacked on phones), temperature strip full width below, material picker under the map */
+:root {
+  --bg: #fbfaf7; --fg: #1f2328; --muted: #5b636b; --rule: #e2ded6; --accent: #2f6f4f; --panel: #f3f1ec;
+  --ramp0: #ece6d9; --ramp1: #d6e3b8; --ramp2: #8dbb72; --ramp3: #2f6f4f; --nodata: #f6f3ee;
+  --cold: #4a7fb5; --hot: #c0562b; --line: #1f2328; --boil: #cfc9be; --boil2: #b3ab9d;
+  --f-display: "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", system-ui, sans-serif; --f-mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #16181b; --fg: #e6e6e3; --muted: #a2a8ae; --rule: #2e3237; --accent: #7cc39b; --panel: #1d2024;
+  --ramp0: #26292a; --ramp1: #33452c; --ramp2: #4f7d45; --ramp3: #8fd19e; --nodata: #1a1c1f;
+  --cold: #8db4e2; --hot: #e59a76; --line: #e6e6e3; --boil: #3a3d40; --boil2: #4b4f53; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #16181b; --fg: #e6e6e3; --muted: #a2a8ae; --rule: #2e3237; --accent: #7cc39b; --panel: #1d2024;
+  --ramp0: #26292a; --ramp1: #33452c; --ramp2: #4f7d45; --ramp3: #8fd19e; --nodata: #1a1c1f;
+  --cold: #8db4e2; --hot: #e59a76; --line: #e6e6e3; --boil: #3a3d40; --boil2: #4b4f53; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font: 15px/1.5 var(--f-body); margin: 0; }
+main { max-width: 1120px; margin: 0 auto; padding-block: 28px 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 22px; }
+.mock { font: 0.75rem var(--f-mono); color: var(--muted); letter-spacing: 0.04em; text-transform: uppercase; }
+h1 { font: 600 2rem/1.1 var(--f-display); margin: 4px 0 6px; text-wrap: balance; }
+.lede { margin: 0; color: var(--muted); max-width: 68ch; }
+.row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; align-items: start; }
+@media (max-width: 860px) { .row { grid-template-columns: 1fr; } }
+.strip { display: grid; gap: 10px; }
+.picker { margin-top: 0; }
+h2 { font: 600 0.8rem var(--f-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
+.mapwrap { position: relative; width: 100%; aspect-ratio: 1.18; max-width: 100%; }
+.mapwrap canvas, .mapwrap svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.maptools { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; margin-top: 10px; font-size: 0.9rem; }
+.toggle { display: inline-flex; gap: 8px; align-items: center; cursor: pointer; }
+.toggle input { accent-color: var(--accent); width: 16px; height: 16px; }
+.legend { display: inline-flex; gap: 8px; align-items: center; color: var(--muted); font: 0.78rem var(--f-mono); }
+.legend .ramp { width: 120px; height: 8px; border-radius: 2px; }
+.key { display: inline-flex; gap: 12px; color: var(--muted); font-size: 0.82rem; }
+.key span { display: inline-flex; gap: 5px; align-items: center; }
+.picker { display: grid; gap: 10px; margin-top: 14px; }
+.group { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; }
+.group b { font: 600 0.75rem var(--f-body); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); min-width: 92px; }
+.chip { font: 0.85rem var(--f-body); color: var(--fg); background: var(--panel); border: 1px solid var(--rule);
+  border-radius: 999px; padding: 3px 11px; cursor: pointer; }
+.chip:hover { border-color: var(--muted); }
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+.chip:focus-visible, .toggle input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.earth { display: grid; gap: 10px; }
+.photo { position: relative; aspect-ratio: 3 / 2; max-width: 100%; border-radius: 6px; overflow: hidden; background: var(--panel); }
+.photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pending { position: absolute; top: 8px; left: 8px; background: rgba(0,0,0,.6); color: #fff; font: 0.72rem var(--f-mono); padding: 2px 7px; border-radius: 3px; }
+.feels { font: 600 1.35rem/1.2 var(--f-display); margin: 0; text-wrap: balance; }
+.credit { font: 0.74rem var(--f-mono); color: var(--muted); margin: 0; }
+.credit a { color: var(--accent); }
+.sel { font-weight: 600; margin: 0; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 10px; border-top: 1px solid var(--rule); padding-top: 10px; }
+@media (max-width: 480px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.stat .v { font: 500 1.25rem var(--f-mono); font-variant-numeric: tabular-nums; }
+.stat .k { font-size: 0.78rem; color: var(--muted); }
+.warn { margin: 0; padding: 8px 10px; border-left: 3px solid var(--hot); background: var(--panel); font-size: 0.88rem; }
+.strip svg { width: 100%; height: auto; display: block; }
+.notes { border-top: 1px solid var(--rule); padding-top: 14px; color: var(--muted); font-size: 0.85rem; display: grid; gap: 4px; max-width: 80ch; }
+.notes p { margin: 0; }
+.seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 999px; overflow: hidden; }
+.seg button { font: 0.85rem var(--f-body); color: var(--fg); background: var(--panel); border: 0; padding: 4px 12px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--bg); }
+.seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.swatch { width: 14px; height: 10px; border-radius: 2px; display: inline-block;
+  background: repeating-linear-gradient(135deg, var(--boil) 0 3px, var(--boil2) 3px 6px); }
+#map { cursor: crosshair; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Mars greenhouse cover explorer</h1>
+    <p class="lede">Pick a cover, or click anywhere on the map. The map shows how much light a cover lets through and how well it holds heat; the shading shows how much of the year the pond has liquid water. Beside it, the brine pond's temperature over four Mars years at 40°N. Below, the presets and a place on Earth that feels similar.</p>
+  </header>
+
+  <section class="row">
+    <div>
+      <h2>Light through vs heat lost</h2>
+      <div class="mapwrap" id="mapwrap"><canvas id="heat"></canvas><svg id="map" role="img" aria-label="Cover map: light through against heat lost, shaded by share of the year with liquid water. Click to pick a cover."></svg></div>
+      <div class="maptools">
+        <span class="seg" role="group" aria-label="Cover type"><button type="button" id="m-slab" aria-pressed="true">Solid slab</button><button type="button" id="m-stack" aria-pressed="false">Sheet stack</button></span>
+        <label class="toggle"><input type="checkbox" id="lowe"> Low-e coating</label>
+        <span class="legend">liquid water: 0% <span class="ramp" id="ramp"></span> all year</span>
+        <span class="legend"><span class="swatch"></span> boils</span>
+        <span class="key"><span><svg width="12" height="12"><circle cx="6" cy="6" r="4.5" fill="var(--accent)"/></svg>biological</span><span><svg width="12" height="12"><rect x="2" y="2" width="8" height="8" fill="none" stroke="var(--fg)" stroke-width="1.6"/></svg>abiological</span></span>
+      </div>
+    </div>
+    <div class="strip">
+      <h2>Pond temperature, four Mars years</h2>
+      <svg id="temp" viewBox="0 0 600 508" role="img" aria-label="Pond temperature range over four Mars years"></svg>
+      <p class="sel" id="sel"></p>
+      <div class="stats" id="stats"></div>
+      <div class="group" id="sub" hidden></div>
+      <p class="warn" id="warn" hidden></p>
+    </div>
+  </section>
+
+  <section class="row">
+    <div>
+      <h2>Presets</h2>
+      <div class="picker" id="picker"></div>
+    </div>
+    <div class="earth">
+      <h2>Feels like</h2>
+      <div class="photo"><img id="photo" alt=""><span class="pending" id="pending" hidden>Photo being replaced</span></div>
+      <p class="feels" id="feels"></p>
+      <p class="credit" id="credit"></p>
+    </div>
+  </section>
+
+  <section class="notes">
+    <h2>About this figure</h2>
+    <p>Each point on the map is a greenhouse cover over a pond of salty water (brine) mixed with soil, at 40°N on Mars. Light through: the share of sunlight the cover lets straight through. Heat lost: how much heat leaks out through the cover, per square metre and per degree of temperature difference (W/m²K).</p>
+    <p>Shading: the share of the third Mars year that the top of the pond is at least half liquid (−3.4 °C or warmer for this brine). Dashed line: at least 100 sols in a row with liquid water, night included. Striped: the pond reaches 100 °C at some point, where it would boil and the model no longer applies.</p>
+    <p>Solid slab: click anywhere. The values come from the four nearest model runs; where we checked, they were within about 1 °C of a direct run. Aerogels and sheet stacks move along their own line, and every tick on it is a separate run. Sheet-stack mode shows all 672 stacks we ran, one line per sheet clarity. Glass and film have no low-e option.</p>
+    <p>Model: a 1-D heat model of the cover, the pond and ice-rich ground to 45 m depth, run for four Mars years in 2-minute steps. Sunlight, air temperature and sky infrared come from the Mars Climate Database v6.2 (climatology scenario), one repeating climate year. It leaves out walls and edges, plants, and dust or frost on the cover, and treats sunlight as one broad band. The low-e coating's optics are assumed.</p>
+    <p>Materials: silica and silanized cellulose aerogel from published values compiled in Pioneer's Memo 1.2 (silica at 25 mm, as in Wordsworth et al. 2019); Pioneer cellulose aerogel measured in our lab; polar bear fur after Leroy et al. 2024; noble rhubarb after Feng et al. 2023. Photos: Wikimedia Commons, credited under each photo.</p>
+  </section>
+</main>
+
+<script>
+(async function () {
+  const D = await (await fetch('data.json')).json();
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const $ = id => document.getElementById(id);
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (t, a = {}, p) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; };
+  const LINE = 100;                                  // sols: longest unbroken liquid spell in year 3
+  const NB = D.n_bins, BOIL = D.boil;
+  let lowe = false, mode = 'slab', sel = { kind: 'mat', id: 'pioneer_cellulose_aerogel', L: 10 };
+  const eps = () => (lowe ? '0.1' : '0.9');
+
+  // ---- binary traces (int16, 0.1 K), loaded on first use ----
+  const TR = {};
+  async function trace(name) {
+    if (!TR[name]) TR[name] = fetch(name).then(r => r.text()).then(t => {   // base64 of little-endian int16
+      const s = atob(t.trim()), u = new Uint8Array(s.length);
+      for (let k = 0; k < s.length; k++) u[k] = s.charCodeAt(k);
+      return new Int16Array(u.buffer);
+    });
+    return TR[name];
+  }
+  const rowOf = (A, c) => ['mean', 'min', 'max'].reduce((o, k, q) => {
+    o[k] = Array.from(A.subarray((3 * c + q) * NB, (3 * c + q + 1) * NB), v => v / 10); return o; }, {});
+
+  // ---- map geometry ----
+  const GMIN = 0.03, GMAX = 100, GOFF = 250;          // off-scale column for "no insulation"
+  const pad = { l: 46, r: 14, t: 10, b: 38 };
+  let W = 0, H = 0;
+  const xG = G => { const g = G == null ? GOFF : Math.min(G, GOFF);
+    return pad.l + (Math.log(g) - Math.log(GMIN)) / (Math.log(GOFF) - Math.log(GMIN)) * (W - pad.l - pad.r); };
+  const yT = t => pad.t + (1 - t) * (H - pad.t - pad.b);
+  const Gx = x => Math.exp(Math.log(GMIN) + (x - pad.l) / (W - pad.l - pad.r) * (Math.log(GOFF) - Math.log(GMIN)));
+  const Ty = y => 1 - (y - pad.t) / (H - pad.t - pad.b);
+
+  // bilinear in (tau, log tau/G) between the four surrounding slab runs (W14)
+  const LRS = D.grid.r.map(Math.log);
+  function corners(tau, G) {
+    const g = D.grid;
+    if (G < GMIN || G > GMAX || tau < g.tau[0] || tau > 1) return null;
+    const lr = Math.log(tau / G);
+    const i = g.tau.findIndex((t, k) => k < g.tau.length - 1 && tau <= g.tau[k + 1]);
+    const j = LRS.findIndex((r, k) => k < LRS.length - 1 && lr <= LRS[k + 1]);
+    if (i < 0 || j < 0 || lr < LRS[0]) return null;
+    const ft = (tau - g.tau[i]) / (g.tau[i + 1] - g.tau[i]), fr = (lr - LRS[j]) / (LRS[j + 1] - LRS[j]);
+    const ij = [[i, j], [i, j + 1], [i + 1, j], [i + 1, j + 1]];
+    if (ij.some(([a, b]) => g.cell[a][b] == null)) return null;
+    return { ij, w: [(1 - ft) * (1 - fr), (1 - ft) * fr, ft * (1 - fr), ft * fr] };
+  }
+  function gridAt(key, tau, G, C) {
+    C = C || corners(tau, G); if (!C) return null;
+    const M = D.grid[key][eps()];
+    return C.ij.reduce((s, [a, b], q) => s + C.w[q] * M[a][b], 0);
+  }
+
+  const hex = h => [1, 3, 5].map(k => parseInt(h.slice(k, k + 2), 16));
+  function rampColor(v) {
+    const stops = [[0, hex(css('--ramp0'))], [25, hex(css('--ramp1'))], [60, hex(css('--ramp2'))], [100, hex(css('--ramp3'))]];
+    v = Math.max(0, Math.min(100, v));
+    for (let k = 0; k < stops.length - 1; k++) if (v <= stops[k + 1][0]) {
+      const f = (v - stops[k][0]) / (stops[k + 1][0] - stops[k][0]);
+      return stops[k][1].map((c, q) => Math.round(c + f * (stops[k + 1][1][q] - c)));
+    }
+    return stops[3][1];
+  }
+
+  function drawHeat() {
+    const box = $('mapwrap').getBoundingClientRect(); W = box.width; H = box.height;
+    const cv = $('heat'), dpr = Math.min(2, window.devicePixelRatio || 1), s = 3;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    const ctx = cv.getContext('2d'); ctx.scale(dpr, dpr);
+    ctx.fillStyle = css('--nodata'); ctx.fillRect(0, 0, W, H);
+    const nx = Math.ceil(W / s), ny = Math.ceil(H / s), V = new Array(nx * ny), S = new Array(nx * ny), B = new Array(nx * ny);
+    for (let a = 0; a < ny; a++) for (let b = 0; b < nx; b++) {
+      const x = b * s + s / 2, y = a * s + s / 2, k = a * nx + b;
+      const C = (x < pad.l || x > xG(GMAX) || y > H - pad.b || y < pad.t) ? null : corners(Ty(y), Gx(x));
+      if (!C) { V[k] = null; continue; }
+      V[k] = 100 * gridAt('liquid', 0, 0, C); S[k] = gridAt('spell', 0, 0, C); B[k] = gridAt('tmax', 0, 0, C) >= BOIL;
+    }
+    const boil = [css('--boil'), css('--boil2')];
+    for (let a = 0; a < ny; a++) for (let b = 0; b < nx; b++) {
+      const k = a * nx + b, v = V[k]; if (v == null) continue;
+      ctx.fillStyle = B[k] ? boil[Math.floor((a + b) / 2) % 2] : `rgb(${rampColor(v)})`;
+      ctx.fillRect(b * s, a * s, s, s);
+    }
+    ctx.fillStyle = css('--line');                     // dashed 100-sol line, not drawn in boiling cells
+    for (let a = 0; a < ny - 1; a++) for (let b = 0; b < nx - 1; b++) {
+      const k = a * nx + b, v = S[k]; if (V[k] == null || B[k]) continue;
+      const r = k + 1, d = k + nx;
+      const cross = q => V[q] != null && !B[q] && (v >= LINE) !== (S[q] >= LINE);
+      if ((cross(r) || cross(d)) && (a + b) % 3) ctx.fillRect(b * s + 1, a * s + 1, 1.4, 1.4);
+    }
+    const rc = $('ramp'); const st = [0, 25, 60, 100].map(v => `rgb(${rampColor(v)}) ${v}%`);
+    rc.style.background = `linear-gradient(90deg, ${st.join(',')})`;
+  }
+
+  const panelsNow = () => D.panels.map((p, i) => ({ ...p, i })).filter(p => p.lowe === (lowe ? 1 : 0));
+  const matL = m => (sel.kind === 'mat' && sel.id === m.id && sel.L != null ? sel.L : m.L0);
+  function stackRun(T1, N) {                         // a stack of this clarity; N capped (low-e runs stop at 12)
+    const L = panelsNow().filter(p => p.T1 === T1);
+    return L.find(p => p.N === N) || L.reduce((a, b) => (b.N > a.N ? b : a));
+  }
+  function steps(m) {                                // the points a preset moves along: thickness or sheet count
+    if (m.thick) return m.thick.map(t => ({ v: t.L, tau: t.tau, G: t.G, lab: `${t.L} mm` }));
+    if (m.stack) return panelsNow().filter(p => p.T1 === m.stack.T1).sort((a, b) => a.N - b.N)
+      .map(p => ({ v: p.N, tau: p.tau, G: p.G, lab: `${p.N} sheet${p.N > 1 ? 's' : ''}` }));
+    return null;
+  }
+  function matPos(m, L) {                            // position and run of a preset (aerogels: at thickness L)
+    if (m.stack) { const p = stackRun(m.stack.T1, L); return { tau: p.tau, G: p.G, panel: p, v: p.N }; }
+    if (!m.thick) return { tau: m.tau, G: m.G, run: m.runs.fixed };
+    const t = m.thick.find(q => q.L === L);
+    return { tau: t.tau, G: t.G, run: t.runs[eps()], v: L };
+  }
+
+  function drawMap() {
+    const svg = $('map'); svg.innerHTML = ''; svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    const ax = el('g', { fill: css('--muted'), 'font-size': 11, 'font-family': css('--f-mono') }, svg);
+    for (const t of [0, 0.2, 0.4, 0.6, 0.8, 1]) {
+      el('line', { x1: pad.l, x2: xG(GMAX), y1: yT(t), y2: yT(t), stroke: css('--rule'), 'stroke-width': 0.6, opacity: 0.6 }, svg);
+      el('text', { x: pad.l - 6, y: yT(t) + 4, 'text-anchor': 'end' }, ax).textContent = `${Math.round(t * 100)}%`;
+    }
+    for (const G of [0.03, 0.1, 0.3, 1, 3, 10, 30, 100])
+      el('text', { x: xG(G), y: H - pad.b + 15, 'text-anchor': 'middle' }, ax).textContent = G;
+    el('text', { x: xG(GOFF) - 4, y: H - pad.b + 15, 'text-anchor': 'end' }, ax).textContent = 'none';
+    el('line', { x1: xG(GMAX) + 4, x2: xG(GMAX) + 4, y1: pad.t, y2: H - pad.b, stroke: css('--rule'), 'stroke-dasharray': '2 3' }, svg);
+    el('text', { x: (pad.l + xG(GMAX)) / 2, y: H - 4, 'text-anchor': 'middle', 'font-size': 12 }, ax).textContent = 'Heat lost, W/m²K (log scale)  →  less insulation';
+    const yl = el('text', { x: 12, y: (pad.t + H - pad.b) / 2, 'text-anchor': 'middle', 'font-size': 12, transform: `rotate(-90 12 ${(pad.t + H - pad.b) / 2})` }, ax);
+    yl.textContent = 'Light through';
+    const m0 = sel.kind === 'mat' ? D.materials.find(q => q.id === sel.id) : null;
+    const st = mode === 'slab' && m0 ? steps(m0) : null;
+    if (st) {                                          // the selected preset's line: thickness or sheet count
+      const cur = matPos(m0, matL(m0)).v;
+      el('polyline', { points: st.map(q => `${xG(q.G)},${yT(q.tau)}`).join(' '), fill: 'none', stroke: css('--fg'), 'stroke-width': 1.6, opacity: 0.8 }, svg);
+      st.forEach((q, k) => {
+        const x = xG(q.G), y = yT(q.tau), g = el('g', { style: 'cursor:pointer' }, svg);
+        el('circle', { cx: x, cy: y, r: 12, fill: 'transparent' }, g);          // generous click target
+        el('circle', { cx: x, cy: y, r: 4, fill: css('--fg'), stroke: css('--bg'), 'stroke-width': 1.5 }, g);
+        if ((k === 0 || k === st.length - 1) && q.v !== cur)
+          el('text', { x: x + 8, y: y + 15, 'font-size': 10.5, fill: css('--muted'), stroke: css('--bg'), 'stroke-width': 3, 'paint-order': 'stroke', 'font-family': css('--f-mono') }, g).textContent = q.lab;
+        el('title', {}, g).textContent = q.lab;
+        g.addEventListener('click', e => { e.stopPropagation(); select({ kind: 'mat', id: m0.id, L: q.v }); });
+      });
+    }
+    if (mode === 'stack') {                            // full lattice: one line per sheet clarity, no presets
+      const P = panelsNow(), T1 = sel.kind === 'panel' ? D.panels[sel.i].T1 : null, byT1 = {};
+      for (const p of P) (byT1[p.T1] = byT1[p.T1] || []).push(p);
+      for (const t in byT1) {
+        const L = byT1[t].sort((a, b) => a.N - b.N), on = +t === T1;
+        el('polyline', { points: L.map(p => `${xG(p.G)},${yT(p.tau)}`).join(' '), fill: 'none', stroke: css('--fg'), 'stroke-width': on ? 2 : 0.8, opacity: on ? 0.9 : 0.3 }, svg);
+        for (const p of L) el('circle', { cx: xG(p.G), cy: yT(p.tau), r: on ? 3 : 1.6, fill: css('--fg'), opacity: on ? 1 : 0.35 }, svg);
+        if (on) for (const p of L) if ([1, 2, 4, 8, 12, 20].includes(p.N) && p.N !== D.panels[sel.i].N)
+          el('text', { x: xG(p.G) + 6, y: yT(p.tau) + 14, 'font-size': 10.5, fill: css('--muted'), stroke: css('--bg'), 'stroke-width': 3, 'paint-order': 'stroke', 'font-family': css('--f-mono') }, svg).textContent = p.N;
+      }
+    }
+    if (mode === 'slab') for (const m of D.materials) {
+      const P0 = matPos(m, matL(m)), x = xG(P0.G), y = yT(P0.tau), on = sel.kind === 'mat' && m.id === sel.id;
+      const g = el('g', { tabindex: 0, role: 'button', 'aria-label': m.label, style: 'cursor:pointer' }, svg);
+      const r = on ? 7 : 5;
+      if (m.group === 'abiological') el('rect', { x: x - r, y: y - r, width: 2 * r, height: 2 * r, fill: css('--bg'), stroke: css('--fg'), 'stroke-width': 1.8 }, g);
+      else if (m.group === 'reference') el('path', { d: `M${x},${y - r - 1} L${x + r + 1},${y + r} L${x - r - 1},${y + r} Z`, fill: css('--bg'), stroke: css('--fg'), 'stroke-width': 1.6 }, g);
+      else el('circle', { cx: x, cy: y, r, fill: css('--accent'), stroke: css('--bg'), 'stroke-width': 1.5 }, g);
+      if (on) ring(svg, x, y, r, m.thick ? `${m.label}, ${matL(m)} mm` : m.stack ? `${m.label}, ${P0.v} sheets` : m.label);
+      el('title', {}, g).textContent = m.label;
+      g.addEventListener('click', e => { e.stopPropagation(); select({ kind: 'mat', id: m.id, L: m.L0 }); });
+      g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select({ kind: 'mat', id: m.id, L: m.L0 }); } });
+    }
+    if (sel.kind === 'pt') ring(svg, xG(sel.G), yT(sel.tau), 4, 'Your cover');
+    if (sel.kind === 'panel') { const p = D.panels[sel.i]; ring(svg, xG(p.G), yT(p.tau), 3, panelLabel(p)); }
+  }
+  function ring(svg, x, y, r, label) {
+    el('circle', { cx: x, cy: y, r: r + 5, fill: 'none', stroke: css('--fg'), 'stroke-width': 1.4 }, svg);
+    if (r < 5) el('circle', { cx: x, cy: y, r: 2.5, fill: css('--fg') }, svg);
+    el('text', { x: x + (x > W * 0.7 ? -12 : 12), y: y - 10, 'text-anchor': x > W * 0.7 ? 'end' : 'start', 'font-size': 12.5, 'font-weight': 600, fill: css('--fg'), stroke: css('--bg'), 'stroke-width': 3, 'paint-order': 'stroke' }, svg).textContent = label;
+  }
+  const panelLabel = p => `${p.N} sheet${p.N > 1 ? 's' : ''}, ${Math.round(p.T1 * 100)} % clear each`;
+
+  $('map').addEventListener('click', e => {
+    const box = $('map').getBoundingClientRect(), x = e.clientX - box.left, y = e.clientY - box.top;
+    if (mode === 'slab') {
+      const tau = Ty(y), G = Gx(x);
+      if (corners(tau, G)) select({ kind: 'pt', tau, G });
+    } else {
+      let best = null, d0 = 900;
+      for (const p of panelsNow()) { const d = (xG(p.G) - x) ** 2 + (yT(p.tau) - y) ** 2; if (d < d0) { d0 = d; best = p.i; } }
+      if (best != null) select({ kind: 'panel', i: best });
+    }
+  });
+
+  // ---- the selected cover: label, summary, trace ----
+  function earthBin(mean, tmax, liq) {                // precompute/earth_bins.py
+    for (const [lim, b] of [[100, 15], [85, 14], [70, 13], [55, 12], [45, 11]]) if (tmax >= lim) return b;
+    if (tmax < -1.7) return mean < -50 ? 1 : (mean < -30 ? 2 : 3);
+    if (mean >= 15) return 10;
+    for (const [lim, b] of [[0.15, 4], [0.30, 5], [0.45, 6], [0.60, 7], [0.80, 8]]) if (liq < lim) return b;
+    return 9;
+  }
+  async function current() {
+    if (sel.kind === 'mat') {
+      const m = D.materials.find(q => q.id === sel.id), P0 = matPos(m, matL(m));
+      if (m.stack) {
+        const A = await trace(D.traces.panels), p = P0.panel;
+        return { label: `${m.label}, ${p.N} sheet${p.N > 1 ? 's' : ''}${lowe ? ', low-e' : ''}`, s: p.summary, S: rowOf(A, p.i), m };
+      }
+      const R = P0.run;
+      return { label: m.thick ? `${m.label}, ${matL(m)} mm${lowe ? ', low-e' : ', plain'}` : m.label, s: R.summary, S: R.series, m };
+    }
+    if (sel.kind === 'panel') {
+      const p = D.panels[sel.i], A = await trace(D.traces.panels);
+      return { label: `Sheet stack: ${panelLabel(p)}${p.lowe ? ', low-e' : ''}`, s: p.summary, S: rowOf(A, sel.i) };
+    }
+    const C = corners(sel.tau, sel.G), A = await trace(D.traces.slab[eps()]);
+    const rows = C.ij.map(([a, b]) => rowOf(A, D.grid.cell[a][b]));
+    const S = ['mean', 'min', 'max'].reduce((o, k) => { o[k] = rows[0][k].map((_, n) => rows.reduce((t, r, q) => t + C.w[q] * r[k][n], 0)); return o; }, {});
+    const g = k => gridAt(k, 0, 0, C);
+    const s = { mean: g('mean'), min: g('min'), max: g('max'), tmax: g('tmax'), liquid_time: g('liquid'), spell: Math.round(g('spell')) };
+    s.boils = s.tmax >= BOIL; s.bin = earthBin(s.mean, s.max, s.liquid_time);
+    return { label: `Your cover: ${Math.round(sel.tau * 100)} % light, ${sel.G < 1 ? sel.G.toFixed(2) : sel.G.toFixed(1)} W/m²K${lowe ? ', low-e' : ', plain'}`, s, S };
+  }
+
+  function drawTemp(S) {
+    const svg = $('temp'); svg.innerHTML = '';
+    const n = S.mean.length, step = D.bin_sols;
+    const Wt = 600, Ht = 508, p = { l: 44, r: 10, t: 10, b: 38 }, LO = -90, HI = 110;
+    const x = k => p.l + k / (n - 1) * (Wt - p.l - p.r), y = v => p.t + (HI - Math.max(LO, Math.min(HI, v))) / (HI - LO) * (Ht - p.t - p.b);
+    const defs = el('defs', {}, svg);
+    const fz = el('linearGradient', { id: 'fz', x1: 0, x2: 0, y1: 0, y2: 1 }, defs);
+    el('stop', { offset: 0, 'stop-color': css('--cold'), 'stop-opacity': 0.08 }, fz); el('stop', { offset: 1, 'stop-color': css('--cold'), 'stop-opacity': 0.32 }, fz);
+    el('rect', { x: p.l, y: y(D.t_liquid), width: Wt - p.l - p.r, height: y(-22) - y(D.t_liquid), fill: 'url(#fz)' }, svg);
+    el('rect', { x: p.l, y: y(-22), width: Wt - p.l - p.r, height: y(LO) - y(-22), fill: css('--cold'), opacity: 0.32 }, svg);
+    el('rect', { x: p.l, y: y(HI), width: Wt - p.l - p.r, height: y(BOIL) - y(HI), fill: css('--hot'), opacity: 0.38 }, svg);
+    const ax = el('g', { fill: css('--muted'), 'font-size': 11, 'font-family': css('--f-mono') }, svg);
+    for (const v of [-80, -40, 0, 40, 80]) {
+      el('line', { x1: p.l, x2: Wt - p.r, y1: y(v), y2: y(v), stroke: css('--rule'), 'stroke-width': v === 0 ? 1.2 : 0.6 }, svg);
+      el('text', { x: p.l - 6, y: y(v) + 4, 'text-anchor': 'end' }, ax).textContent = `${v}°`;
+    }
+    for (let yr = 0; yr <= 4; yr++) {
+      const xx = x(Math.min(n - 1, yr * D.sols_per_year / step));
+      el('line', { x1: xx, x2: xx, y1: p.t, y2: Ht - p.b, stroke: css('--rule'), 'stroke-width': 0.8 }, svg);
+      if (yr < 4) el('text', { x: xx + 6, y: Ht - p.b + 16 }, ax).textContent = `Year ${yr + 1}`;
+    }
+    el('text', { x: (p.l + Wt - p.r) / 2, y: Ht - 4, 'text-anchor': 'middle', 'font-size': 12, fill: css('--muted'), 'font-family': css('--f-mono') }, svg).textContent = 'Mars years (one = 687 Earth days)';
+    el('text', { x: Wt - p.r - 4, y: y(-12), 'text-anchor': 'end', fill: css('--cold'), 'font-size': 12 }, svg).textContent = 'Mostly frozen';
+    el('text', { x: Wt - p.r - 4, y: y(104), 'text-anchor': 'end', fill: css('--hot'), 'font-size': 12 }, svg).textContent = 'Boiling';
+    let up = '', dn = '';
+    for (let k = 0; k < n; k++) up += `${k ? 'L' : 'M'}${x(k).toFixed(1)},${y(S.max[k]).toFixed(1)}`;
+    for (let k = n - 1; k >= 0; k--) dn += `L${x(k).toFixed(1)},${y(S.min[k]).toFixed(1)}`;
+    el('path', { d: up + dn + 'Z', fill: css('--fg'), opacity: 0.18 }, svg);
+    let mp = ''; for (let k = 0; k < n; k++) mp += `${k ? 'L' : 'M'}${x(k).toFixed(1)},${y(S.mean[k]).toFixed(1)}`;
+    el('path', { d: mp, fill: 'none', stroke: css('--fg'), 'stroke-width': 1.3 }, svg);
+  }
+
+  function drawSide(c) {
+    const s = c.s, ph = D.photos[String(s.bin)];
+    $('photo').src = ph.img; $('photo').alt = ph.place;
+    $('pending').hidden = !ph.pending;
+    $('feels').textContent = ph.place;
+    $('credit').innerHTML = `Photo: <a href="${ph.page}" target="_blank" rel="noopener">${ph.author}</a>, ${ph.licence}, via Wikimedia Commons`;
+    $('sel').textContent = c.label;
+    const f = v => `${v > 0 ? '+' : ''}${v.toFixed(0)} °C`;
+    $('stats').innerHTML = [['Year mean', f(s.mean)], ['Coldest', f(s.min)], ['Warmest', f(s.max)],
+      ['Liquid water', `${Math.round(s.liquid_time * 100)}% of year`], ['Longest liquid spell', `${s.spell} sols`]]
+      .map(([k, v]) => `<div class="stat"><div class="v">${v}</div><div class="k">${k}</div></div>`).join('');
+    const w = $('warn');
+    if (s.boils) { w.hidden = false; w.textContent = 'The pond reaches 100 °C, where it would boil and the cover would have to hold pressure like a vessel. The model is not valid there. Shown as computed.'; }
+    else if (c.m && c.m.id === 'open') { w.hidden = false; w.textContent = 'With no cover the pond never thaws and dries from the top, about 1.5 cm in four years.'; }
+    else w.hidden = true;
+  }
+
+  function buildPicker() {
+    const P = $('picker'); P.innerHTML = '';
+    for (const [grp, name] of [['biological', 'Biological'], ['abiological', 'Abiological'], ['stack', 'Sheet stacks'], ['reference', 'Reference']]) {
+      const row = document.createElement('div'); row.className = 'group';
+      row.innerHTML = `<b>${name}</b>`;
+      for (const m of D.materials.filter(q => (q.stack ? 'stack' : q.group) === grp)) {
+        const b = document.createElement('button'); b.className = 'chip'; b.type = 'button';
+        b.textContent = m.label; b.setAttribute('aria-pressed', sel.kind === 'mat' && m.id === sel.id);
+        b.addEventListener('click', () => { if (mode === 'stack') setMode('slab', false); select({ kind: 'mat', id: m.id, L: m.L0 }); });
+        row.appendChild(b);
+      }
+      P.appendChild(row);
+    }
+  }
+  let ticket = 0;
+  async function refresh() {
+    const t = ++ticket, c = await current();
+    if (t !== ticket) return;                         // a newer selection won
+    buildPicker(); buildSub(); drawMap(); drawTemp(c.S); drawSide(c);
+  }
+  function buildSub() {                              // thickness chips (aerogels) or sheet chips (stacks)
+    const B = $('sub'); B.innerHTML = ''; B.hidden = true;
+    const chip = (txt, on, f) => { const b = document.createElement('button'); b.className = 'chip'; b.type = 'button';
+      b.textContent = txt; b.setAttribute('aria-pressed', on); b.addEventListener('click', f); B.appendChild(b); };
+    const m = sel.kind === 'mat' ? D.materials.find(q => q.id === sel.id) : null;
+    if (m && (m.thick || m.stack)) {
+      const cur = matPos(m, matL(m)).v;
+      B.hidden = false; B.innerHTML = `<b>${m.thick ? 'Thickness' : 'Sheets'}</b>`;
+      for (const q of steps(m)) chip(m.thick ? q.lab : String(q.v), q.v === cur, () => select({ kind: 'mat', id: m.id, L: q.v }));
+    } else if (sel.kind === 'panel') {
+      const T1 = D.panels[sel.i].T1;
+      B.hidden = false; B.innerHTML = '<b>Sheets</b>';
+      for (const p of panelsNow().filter(q => q.T1 === T1).sort((a, b) => a.N - b.N))
+        chip(String(p.N), p.i === sel.i, () => select({ kind: 'panel', i: p.i }));
+    }
+  }
+  function select(s) { sel = s; refresh(); }
+  function setMode(m, go = true) {
+    mode = m; $('m-slab').setAttribute('aria-pressed', m === 'slab'); $('m-stack').setAttribute('aria-pressed', m === 'stack');
+    const ms = sel.kind === 'mat' ? D.materials.find(q => q.id === sel.id) : null;
+    if (m === 'stack' && sel.kind !== 'panel')         // carry a stack preset over; otherwise start at 92 %, 12 sheets
+      sel = { kind: 'panel', i: (ms && ms.stack ? matPos(ms, matL(ms)).panel : stackRun(0.92, 12)).i };
+    if (m === 'slab' && sel.kind === 'panel') {        // back to the matching preset if there is one
+      const p = D.panels[sel.i], q = D.materials.find(r => r.stack && r.stack.T1 === p.T1);
+      sel = q ? { kind: 'mat', id: q.id, L: p.N } : { kind: 'mat', id: 'pioneer_cellulose_aerogel', L: 10 };
+    }
+    if (go) { drawHeat(); refresh(); }
+  }
+  $('m-slab').addEventListener('click', () => setMode('slab'));
+  $('m-stack').addEventListener('click', () => setMode('stack'));
+  $('lowe').addEventListener('change', e => {
+    lowe = e.target.checked;
+    if (sel.kind === 'panel') {                       // same stack with or without low-e, if it exists
+      const p = D.panels[sel.i], q = panelsNow().find(r => r.T1 === p.T1 && r.N === Math.min(p.N, lowe ? 12 : 20));
+      sel = { kind: 'panel', i: q.i };
+    }
+    drawHeat(); refresh();
+  });
+  new ResizeObserver(() => { drawHeat(); drawMap(); }).observe($('mapwrap'));
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { drawHeat(); refresh(); });
+  drawHeat(); refresh();
+})();
+</script>
+</body>
+</html>
