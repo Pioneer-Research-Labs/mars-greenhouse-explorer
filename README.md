@@ -1,4 +1,4 @@
-# Mars greenhouse cover explorer
+# Mars Greenhouse Explorer
 
 Interactive figure for the Pioneer Labs post on warming Mars with biology. Pick a
 greenhouse cover, or click the map, to see the temperature of a brine pond under it at

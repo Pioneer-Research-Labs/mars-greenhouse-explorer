@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mars greenhouse cover explorer</title>
+<title>Mars Greenhouse Explorer</title>
 <meta name="description" content="How much light a greenhouse cover lets through against how well it holds heat, and how long a brine pond under it on Mars stays liquid. Pioneer Labs.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
@@ -38,7 +38,7 @@ h1 { font: 600 2rem/1.1 var(--f-display); margin: 4px 0 6px; text-wrap: balance;
 @media (max-width: 860px) { .row { grid-template-columns: 1fr; } }
 .strip { display: grid; gap: 10px; }
 .picker { margin-top: 0; }
-h2 { font: 600 0.8rem var(--f-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
+h2 { font: 700 1.3rem/1.2 var(--f-display); color: var(--fg); margin: 0 0 10px; }
 .mapwrap { position: relative; width: 100%; aspect-ratio: 1.18; max-width: 100%; }
 .mapwrap canvas, .mapwrap svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .maptools { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; margin-top: 10px; font-size: 0.9rem; }
@@ -84,8 +84,7 @@ h2 { font: 600 0.8rem var(--f-body); letter-spacing: 0.08em; text-transform: upp
 <body>
 <main>
   <header>
-    <h1>Mars greenhouse cover explorer</h1>
-    <p class="lede">Pick a cover, or click anywhere on the map. The map shows how much light a cover lets through and how well it holds heat; the shading shows how much of the year the pond has liquid water. Beside it, the brine pond's temperature over four Mars years at 40°N. Below, the presets and a place on Earth that feels similar.</p>
+    <h1>Mars Greenhouse Explorer</h1>
   </header>
 
   <section class="row">
@@ -160,7 +159,7 @@ h2 { font: 600 0.8rem var(--f-body); letter-spacing: 0.08em; text-transform: upp
 
   // ---- map geometry ----
   const GMIN = 0.03, GMAX = 100, GOFF = 250;          // off-scale column for "no insulation"
-  const pad = { l: 46, r: 14, t: 10, b: 38 };
+  const pad = { l: 54, r: 14, t: 10, b: 46 };
   let W = 0, H = 0;
   const xG = G => { const g = G == null ? GOFF : Math.min(G, GOFF);
     return pad.l + (Math.log(g) - Math.log(GMIN)) / (Math.log(GOFF) - Math.log(GMIN)) * (W - pad.l - pad.r); };
@@ -235,8 +234,9 @@ h2 { font: 600 0.8rem var(--f-body); letter-spacing: 0.08em; text-transform: upp
     const L = panelsNow().filter(p => p.T1 === T1);
     return L.find(p => p.N === N) || L.reduce((a, b) => (b.N > a.N ? b : a));
   }
-  function steps(m) {                                // the points a preset moves along: thickness or sheet count
-    if (m.thick) return m.thick.map(t => ({ v: t.L, tau: t.tau, G: t.G, lab: `${t.L} mm` }));
+  const stepLab = (m, v) => (m.unit === 'bracts' ? `${v} bract${v > 1 ? 's' : ''}` : `${v} mm`);
+  function steps(m) {                                // the points a preset moves along: thickness, bracts or sheets
+    if (m.thick) return m.thick.map(t => ({ v: t.L, tau: t.tau, G: t.G, lab: stepLab(m, t.L) }));
     if (m.stack) return panelsNow().filter(p => p.T1 === m.stack.T1).sort((a, b) => a.N - b.N)
       .map(p => ({ v: p.N, tau: p.tau, G: p.G, lab: `${p.N} sheet${p.N > 1 ? 's' : ''}` }));
     return null;
@@ -259,8 +259,9 @@ h2 { font: 600 0.8rem var(--f-body); letter-spacing: 0.08em; text-transform: upp
       el('text', { x: xG(G), y: H - pad.b + 15, 'text-anchor': 'middle' }, ax).textContent = G;
     el('text', { x: xG(GOFF) - 4, y: H - pad.b + 15, 'text-anchor': 'end' }, ax).textContent = 'none';
     el('line', { x1: xG(GMAX) + 4, x2: xG(GMAX) + 4, y1: pad.t, y2: H - pad.b, stroke: css('--rule'), 'stroke-dasharray': '2 3' }, svg);
-    el('text', { x: (pad.l + xG(GMAX)) / 2, y: H - 4, 'text-anchor': 'middle', 'font-size': 12 }, ax).textContent = 'Heat lost, W/m²K (log scale)  →  less insulation';
-    const yl = el('text', { x: 12, y: (pad.t + H - pad.b) / 2, 'text-anchor': 'middle', 'font-size': 12, transform: `rotate(-90 12 ${(pad.t + H - pad.b) / 2})` }, ax);
+    const title = { 'text-anchor': 'middle', 'font-size': 15, 'font-weight': 700, fill: css('--fg'), 'font-family': css('--f-body') };
+    el('text', { ...title, x: (pad.l + xG(GMAX)) / 2, y: H - 6 }, svg).textContent = 'Heat lost, W/m²K (log scale)  →  less insulation';
+    const yl = el('text', { ...title, x: 15, y: (pad.t + H - pad.b) / 2, transform: `rotate(-90 15 ${(pad.t + H - pad.b) / 2})` }, svg);
     yl.textContent = 'Light through';
     const m0 = sel.kind === 'mat' ? D.materials.find(q => q.id === sel.id) : null;
     const st = mode === 'slab' && m0 ? steps(m0) : null;
@@ -295,7 +296,7 @@ h2 { font: 600 0.8rem var(--f-body); letter-spacing: 0.08em; text-transform: upp
       if (m.group === 'abiological') el('rect', { x: x - r, y: y - r, width: 2 * r, height: 2 * r, fill: css('--bg'), stroke: css('--fg'), 'stroke-width': 1.8 }, g);
       else if (m.group === 'reference') el('path', { d: `M${x},${y - r - 1} L${x + r + 1},${y + r} L${x - r - 1},${y + r} Z`, fill: css('--bg'), stroke: css('--fg'), 'stroke-width': 1.6 }, g);
       else el('circle', { cx: x, cy: y, r, fill: css('--accent'), stroke: css('--bg'), 'stroke-width': 1.5 }, g);
-      if (on) ring(svg, x, y, r, m.thick ? `${m.label}, ${matL(m)} mm` : m.stack ? `${m.label}, ${P0.v} sheets` : m.label);
+      if (on) ring(svg, x, y, r, m.thick ? `${m.label}, ${stepLab(m, matL(m))}` : m.stack ? `${m.label}, ${P0.v} sheets` : m.label);
       el('title', {}, g).textContent = m.label;
       g.addEventListener('click', e => { e.stopPropagation(); select({ kind: 'mat', id: m.id, L: m.L0 }); });
       g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select({ kind: 'mat', id: m.id, L: m.L0 }); } });
@@ -338,7 +339,7 @@ h2 { font: 600 0.8rem var(--f-body); letter-spacing: 0.08em; text-transform: upp
         return { label: `${m.label}, ${p.N} sheet${p.N > 1 ? 's' : ''}${lowe ? ', low-e' : ''}`, s: p.summary, S: rowOf(A, p.i), m };
       }
       const R = P0.run;
-      return { label: m.thick ? `${m.label}, ${matL(m)} mm${lowe ? ', low-e' : ', plain'}` : m.label, s: R.summary, S: R.series, m };
+      return { label: m.thick ? `${m.label}, ${stepLab(m, matL(m))}${m.coat === false ? '' : (lowe ? ', low-e' : ', plain')}` : m.label, s: R.summary, S: R.series, m };
     }
     if (sel.kind === 'panel') {
       const p = D.panels[sel.i], A = await trace(D.traces.panels);
@@ -356,7 +357,7 @@ h2 { font: 600 0.8rem var(--f-body); letter-spacing: 0.08em; text-transform: upp
   function drawTemp(S) {
     const svg = $('temp'); svg.innerHTML = '';
     const n = S.mean.length, step = D.bin_sols;
-    const Wt = 600, Ht = 508, p = { l: 44, r: 10, t: 10, b: 38 }, LO = -90, HI = 110;
+    const Wt = 600, Ht = 508, p = { l: 60, r: 10, t: 10, b: 46 }, LO = -90, HI = 110;
     const x = k => p.l + k / (n - 1) * (Wt - p.l - p.r), y = v => p.t + (HI - Math.max(LO, Math.min(HI, v))) / (HI - LO) * (Ht - p.t - p.b);
     const defs = el('defs', {}, svg);
     const fz = el('linearGradient', { id: 'fz', x1: 0, x2: 0, y1: 0, y2: 1 }, defs);
@@ -374,7 +375,9 @@ h2 { font: 600 0.8rem var(--f-body); letter-spacing: 0.08em; text-transform: upp
       el('line', { x1: xx, x2: xx, y1: p.t, y2: Ht - p.b, stroke: css('--rule'), 'stroke-width': 0.8 }, svg);
       if (yr < 4) el('text', { x: xx + 6, y: Ht - p.b + 16 }, ax).textContent = `Year ${yr + 1}`;
     }
-    el('text', { x: (p.l + Wt - p.r) / 2, y: Ht - 4, 'text-anchor': 'middle', 'font-size': 12, fill: css('--muted'), 'font-family': css('--f-mono') }, svg).textContent = 'Mars years (one = 687 Earth days)';
+    const title = { 'text-anchor': 'middle', 'font-size': 15, 'font-weight': 700, fill: css('--fg'), 'font-family': css('--f-body') };
+    el('text', { ...title, x: (p.l + Wt - p.r) / 2, y: Ht - 6 }, svg).textContent = 'Mars years (one = 687 Earth days)';
+    el('text', { ...title, x: 16, y: (p.t + Ht - p.b) / 2, transform: `rotate(-90 16 ${(p.t + Ht - p.b) / 2})` }, svg).textContent = 'Pond temperature, °C';
     el('text', { x: Wt - p.r - 4, y: y(-12), 'text-anchor': 'end', fill: css('--cold'), 'font-size': 12 }, svg).textContent = 'Mostly frozen';
     el('text', { x: Wt - p.r - 4, y: y(104), 'text-anchor': 'end', fill: css('--hot'), 'font-size': 12 }, svg).textContent = 'Boiling';
     let up = '', dn = '';
@@ -429,8 +432,8 @@ h2 { font: 600 0.8rem var(--f-body); letter-spacing: 0.08em; text-transform: upp
     const m = sel.kind === 'mat' ? D.materials.find(q => q.id === sel.id) : null;
     if (m && (m.thick || m.stack)) {
       const cur = matPos(m, matL(m)).v;
-      B.hidden = false; B.innerHTML = `<b>${m.thick ? 'Thickness' : 'Sheets'}</b>`;
-      for (const q of steps(m)) chip(m.thick ? q.lab : String(q.v), q.v === cur, () => select({ kind: 'mat', id: m.id, L: q.v }));
+      B.hidden = false; B.innerHTML = `<b>${m.unit === 'bracts' ? 'Bracts' : m.thick ? 'Thickness' : 'Sheets'}</b>`;
+      for (const q of steps(m)) chip(m.thick && m.unit !== 'bracts' ? q.lab : String(q.v), q.v === cur, () => select({ kind: 'mat', id: m.id, L: q.v }));
     } else if (sel.kind === 'panel') {
       const T1 = D.panels[sel.i].T1;
       B.hidden = false; B.innerHTML = '<b>Sheets</b>';
