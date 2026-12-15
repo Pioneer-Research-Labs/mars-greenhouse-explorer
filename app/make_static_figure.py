@@ -194,7 +194,7 @@ def draw_temp(ax):
         ax.spines[side].set_visible(False)
     ax.legend(loc='lower right', frameon=False, fontsize=9.5, ncol=2)
     lab = f"{m['label']}, {SHOW[1]} mm" if 'thick' in m else m['label']
-    ax.set_title(f"Pond temperature: {lab}", fontsize=15, fontweight='bold', loc='left', color=INK)
+    ax.set_title(f"Internal temperature: {lab}", fontsize=15, fontweight='bold', loc='left', color=INK)
     ax.text(0.0, -0.2, f"Year 3: mean {s['mean']:+.0f} °C, liquid water {100 * s['liquid_time']:.0f} % of the year, "
             f"longest liquid spell {s['spell']} sols", transform=ax.transAxes, fontsize=9.5, color=MUTED)
 
