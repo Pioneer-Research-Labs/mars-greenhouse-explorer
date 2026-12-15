@@ -25,7 +25,7 @@ SHOW = ('silica_aerogel', 25)                                       # preset and
 EPS = '0.9'                                                         # plain covers (page default)
 GMIN, GMAX, GOFF = 0.03, 100.0, 250.0                               # GOFF: "no insulation" column
 INK, MUTED, BG = '#1f2328', '#5b636b', '#fbfaf7'
-RAMP = LinearSegmentedColormap.from_list('liquid', [(0, '#ece6d9'), (0.40, '#d6e3b8'), (0.75, '#8dbb72'),
+RAMP = LinearSegmentedColormap.from_list('liquid', [(0, '#ece6d9'), (0.10, '#d6e3b8'), (0.50, '#8dbb72'),
                                                     (1, '#2f6f4f')])
 LABELS = {  # preset id -> (label, offset in points); positions from data.json
     'silica_aerogel': ('Silica aerogel, 25 mm', (8, 6)),
@@ -82,10 +82,14 @@ def draw_map(fig, ax, ring=None):
 
     ax.set_facecolor('#f6f3ee')
     im = ax.pcolormesh(G, tau, np.where(boil, np.nan, liq), cmap=RAMP, vmin=0, vmax=100, shading='auto',
-                       rasterized=True)
-    reds = LinearSegmentedColormap.from_list('hot', ['#efc3b0', '#b23c22'])
-    ax.pcolormesh(G, tau, np.where(~boil & (hot >= 0.10), np.clip((hot - 0.10) / 0.30, 0, 1), np.nan), cmap=reds,
-                  vmin=0, vmax=1, shading='auto', rasterized=True)
+                       rasterized=True)                             # for the colour bar
+    w = np.clip(np.nan_to_num(hot) / 0.30, 0, 1)[..., None]         # red blends in with time above 45 C, as the page
+    r0, r1 = np.array([0xef, 0xc3, 0xb0]) / 255, np.array([0xb2, 0x3c, 0x22]) / 255
+    rgba = RAMP(np.nan_to_num(liq) / 100)
+    rgba[..., :3] = rgba[..., :3] + w * (r0 + w * (r1 - r0) - rgba[..., :3])
+    rgba[boil | ~np.isfinite(liq)] = 0
+    im.set_array(None)
+    im.set_facecolor(rgba.reshape(-1, 4))
     ax.contourf(G, tau, np.where(boil & np.isfinite(liq), 1.0, np.nan), levels=[0.5, 1.5], colors='none',
                 hatches=['////'])
     ax.contourf(G, tau, np.where(boil & np.isfinite(liq), 1.0, np.nan), levels=[0.5, 1.5], colors=['#cfc9be'],
@@ -135,7 +139,7 @@ def draw_map(fig, ax, ring=None):
     from matplotlib.lines import Line2D
     from matplotlib.patches import Patch
     handles = [Line2D([], [], ls='--', color=INK, label='100 days in a row with liquid water'),
-               Patch(facecolor='#d67a5c', lw=0, label='Above 45 °C for 10 %+ of the year'),
+               Patch(facecolor='#d67a5c', lw=0, label='Redder: more of the year above 45 °C'),
                Patch(facecolor='#e2ddd3', edgecolor='#6b6459', hatch='////', lw=0, label='Pond reaches boiling')]
     ax.legend(handles=handles, loc='lower right', bbox_to_anchor=(0.97, 0.03), frameon=True, framealpha=0.85, facecolor=BG, edgecolor='none', fontsize=9.5)
     if ring:
@@ -162,8 +166,12 @@ def draw_temp(ax):
     ax.set_facecolor(BG)
     ax.axhspan(LO, -22, color='#4a7fb5', alpha=0.30, lw=0)
     ax.axhspan(-22, D['t_liquid'], color='#4a7fb5', alpha=0.14, lw=0)
-    ax.axhspan(45, D['boil'], color='#c0562b', alpha=0.16, lw=0)
-    ax.axhspan(D['boil'], HI, color='#c0562b', alpha=0.38, lw=0)
+    ys = np.linspace(35, HI, 200)                                    # hot band fades in from 35 C, as the page
+    alpha = np.interp(ys, [35, 45, 60, D['boil'], HI], [0, 0.14, 0.26, 0.38, 0.45])
+    band = np.zeros((len(ys), 1, 4))
+    band[..., :3] = np.array([0xc0, 0x56, 0x2b]) / 255
+    band[:, 0, 3] = alpha
+    ax.imshow(band, extent=(0, n * step / Y, 35, HI), origin='lower', aspect='auto', zorder=0)
     ax.fill_between(x, S['min'], S['max'], color=INK, alpha=0.18, lw=0, label='daily low to high')
     ax.plot(x, S['mean'], color=INK, lw=1.2, label='daily mean')
     for yr in range(1, 4):
