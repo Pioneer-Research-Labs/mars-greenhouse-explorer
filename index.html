@@ -70,8 +70,10 @@ h2 { font: 700 1.3rem/1.2 var(--f-display); color: var(--fg); margin: 0 0 10px; 
 .stat .k { font-size: 0.78rem; color: var(--muted); }
 .warn { margin: 0; padding: 8px 10px; border-left: 3px solid var(--hot); background: var(--panel); font-size: 0.88rem; }
 .strip svg { width: 100%; height: auto; display: block; }
-.notes { border-top: 1px solid var(--rule); padding-top: 14px; color: var(--muted); font-size: 0.85rem; display: grid; gap: 4px; max-width: 80ch; }
+.notes { border-top: 1px solid var(--rule); padding-top: 14px; color: var(--muted); font-size: 0.85rem; display: grid; gap: 6px; }
 .notes p { margin: 0; }
+#sub { margin-top: 12px; }
+.notes a { color: var(--accent); }
 .seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 999px; overflow: hidden; }
 .seg button { font: 0.85rem var(--f-body); color: var(--fg); background: var(--panel); border: 0; padding: 4px 12px; cursor: pointer; }
 .seg button[aria-pressed="true"] { background: var(--accent); color: var(--bg); }
@@ -90,7 +92,7 @@ h2 { font: 700 1.3rem/1.2 var(--f-display); color: var(--fg); margin: 0 0 10px; 
 
   <section class="row">
     <div>
-      <h2>Light through vs heat lost</h2>
+      <h2>Light through vs heat loss</h2>
       <div class="mapwrap" id="mapwrap"><canvas id="heat"></canvas><svg id="map" role="img" aria-label="Cover map: light through against heat lost, shaded by share of the year with liquid water. Click to pick a cover."></svg></div>
       <div class="maptools">
         <span class="seg" role="group" aria-label="Cover type"><button type="button" id="m-slab" aria-pressed="true">Solid slab</button><button type="button" id="m-stack" aria-pressed="false">Sheet stack</button></span>
@@ -100,13 +102,13 @@ h2 { font: 700 1.3rem/1.2 var(--f-display); color: var(--fg); margin: 0 0 10px; 
         <span class="legend"><span class="swatch"></span> boils</span>
         <span class="key"><span><svg width="12" height="12"><circle cx="6" cy="6" r="4.5" fill="var(--accent)"/></svg>biological</span><span><svg width="12" height="12"><rect x="2" y="2" width="8" height="8" fill="none" stroke="var(--fg)" stroke-width="1.6"/></svg>abiological</span></span>
       </div>
+      <div class="group" id="sub" hidden></div>
     </div>
     <div class="strip">
       <h2>Pond temperature, four Mars years</h2>
       <svg id="temp" viewBox="0 0 600 508" role="img" aria-label="Pond temperature range over four Mars years"></svg>
       <p class="sel" id="sel"></p>
       <div class="stats" id="stats"></div>
-      <div class="group" id="sub" hidden></div>
       <p class="warn" id="warn" hidden></p>
     </div>
   </section>
@@ -117,7 +119,7 @@ h2 { font: 700 1.3rem/1.2 var(--f-display); color: var(--fg); margin: 0 0 10px; 
       <div class="picker" id="picker"></div>
     </div>
     <div class="earth">
-      <h2>Feels like</h2>
+      <h2>Similar Earth Environment</h2>
       <div class="photo"><img id="photo" alt=""><span class="pending" id="pending" hidden>Photo being replaced</span></div>
       <p class="feels" id="feels"></p>
       <p class="credit" id="credit"></p>
@@ -126,11 +128,12 @@ h2 { font: 700 1.3rem/1.2 var(--f-display); color: var(--fg); margin: 0 0 10px; 
 
   <section class="notes">
     <h2>About this figure</h2>
-    <p>Each point on the map is a greenhouse cover over a pond of salty water (brine) mixed with soil, at 40°N on Mars. Light through: the share of sunlight the cover lets straight through. Heat lost: how much heat leaks out through the cover, per square metre and per degree of temperature difference (W/m²K).</p>
+    <p>Each point on the map is a greenhouse cover over a pond of salty water (brine) mixed with soil, at 40°N on Mars. Light through (τ): the share of sunlight the cover lets straight through. Heat loss (G): how much heat leaks out through the cover, per square metre and per degree of temperature difference (W/m²K). Similar Earth environment: a photo of a place on Earth with roughly the same temperatures and amount of liquid water.</p>
     <p>Shading: the share of the third Mars year that the top of the pond is at least half liquid (−3.4 °C or warmer for this brine). Dashed line: at least 100 sols in a row with liquid water, night included. Red: the pond is above 45 °C, too warm for photosynthesis, for at least 10 % of the year (darker red: more of the year). Striped: the pond reaches 100 °C at some point, where it would boil and the model no longer applies.</p>
     <p>Solid slab: click anywhere. The values come from the four nearest model runs; where we checked, they were within about 1 °C of a direct run. Aerogels and sheet stacks move along their own line, and every tick on it is a separate run. Sheet-stack mode shows all 672 stacks we ran, one line per sheet clarity. Glass and film have no low-e option.</p>
     <p>Model: a 1-D heat model of the cover, the pond and ice-rich ground to 45 m depth, run for four Mars years in 2-minute steps. Sunlight, air temperature and sky infrared come from the Mars Climate Database v6.2 (climatology scenario), one repeating climate year. It leaves out walls and edges, plants, and dust or frost on the cover, and treats sunlight as one broad band. The low-e coating's optics are assumed.</p>
     <p>Materials: silica and silanized cellulose aerogel from published values compiled in Pioneer's Memo 1.2 (silica at 25 mm, as in Wordsworth et al. 2019); Pioneer cellulose aerogel measured in our lab; polar bear fur after Leroy et al. 2024; noble rhubarb after Feng et al. 2023. Photos: Wikimedia Commons, credited under each photo.</p>
+    <p>Code and data: <a href="https://github.com/Pioneer-Research-Labs/mars-greenhouse-explorer">github.com/Pioneer-Research-Labs/mars-greenhouse-explorer</a>. The repository has the model, the scripts that ran it and built this page, and the climate inputs; fork it to try other covers, places or rules.</p>
   </section>
 </main>
 
@@ -265,12 +268,12 @@ h2 { font: 700 1.3rem/1.2 var(--f-display); color: var(--fg); margin: 0 0 10px; 
     el('text', { x: xG(GOFF) - 4, y: H - pad.b + 15, 'text-anchor': 'end' }, ax).textContent = 'none';
     el('line', { x1: xG(GMAX) + 4, x2: xG(GMAX) + 4, y1: pad.t, y2: H - pad.b, stroke: css('--rule'), 'stroke-dasharray': '2 3' }, svg);
     const title = { 'text-anchor': 'middle', 'font-size': 15, 'font-weight': 700, fill: css('--fg'), 'font-family': css('--f-body') };
-    el('text', { ...title, x: (pad.l + xG(GMAX)) / 2, y: H - 22 }, svg).textContent = 'Heat loss, W/m²K (log scale)';
+    el('text', { ...title, x: (pad.l + xG(GMAX)) / 2, y: H - 22 }, svg).textContent = 'Heat loss, G (W/m²K, log scale)';
     const end = { 'font-size': 11.5, fill: css('--muted'), 'font-family': css('--f-body') };
     el('text', { ...end, x: pad.l, y: H - 5, 'text-anchor': 'start' }, svg).textContent = '← more insulation';
     el('text', { ...end, x: xG(GOFF), y: H - 5, 'text-anchor': 'end' }, svg).textContent = 'less insulation →';
     const yl = el('text', { ...title, x: 15, y: (pad.t + H - pad.b) / 2, transform: `rotate(-90 15 ${(pad.t + H - pad.b) / 2})` }, svg);
-    yl.textContent = '% Light Through';
+    yl.textContent = '% Light Through, τ';
     const m0 = sel.kind === 'mat' ? D.materials.find(q => q.id === sel.id) : null;
     const st = mode === 'slab' && m0 ? steps(m0) : null;
     if (st) {                                          // the selected preset's line: thickness or sheet count
