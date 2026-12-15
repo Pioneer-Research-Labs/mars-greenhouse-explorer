@@ -94,7 +94,7 @@ h2 { font: 700 1.3rem/1.2 var(--f-display); color: var(--fg); margin: 0 0 10px; 
         <span class="legend">liquid water: 0% <span class="ramp" id="ramp"></span> all year</span>
         <span class="legend"><span class="swatch hot"></span> redder: more of the year above 45 °C</span>
         <span class="legend"><span class="swatch"></span> boils</span>
-        <span class="key"><span><svg width="12" height="12"><circle cx="6" cy="6" r="4.5" fill="var(--accent)"/></svg>biological</span><span><svg width="12" height="12"><rect x="2" y="2" width="8" height="8" fill="none" stroke="var(--fg)" stroke-width="1.6"/></svg>abiological</span></span>
+        <span class="key"><span><svg width="12" height="12"><circle cx="6" cy="6" r="4.5" fill="none" stroke="var(--fg)" stroke-width="1.6"/></svg>biological</span><span><svg width="12" height="12"><rect x="2" y="2" width="8" height="8" fill="none" stroke="var(--fg)" stroke-width="1.6"/></svg>abiological</span></span>
       </div>
       <div class="group" id="sub" hidden></div>
     </div>
@@ -124,9 +124,9 @@ h2 { font: 700 1.3rem/1.2 var(--f-display); color: var(--fg); margin: 0 0 10px; 
     <h2>About this figure</h2>
     <p>Each point on the map is a greenhouse cover over a pond of salty water (brine) mixed with soil, at 40°N on Mars. Light through (τ): the share of sunlight the cover lets straight through. Heat loss (G): how much heat leaks out through the cover, per square metre and per degree of temperature difference (W/m²K). Similar Earth environment: a photo of a place on Earth with roughly the same temperatures and amount of liquid water.</p>
     <p>Shading: the share of the third Mars year that the top of the pond is at least half liquid (−3.4 °C or warmer for this brine). The longest liquid spell (sols in a row with liquid water, night included) is in the stats under the chart. Red: the pond spends part of the year above 45 °C, too warm for photosynthesis; the redder, the more of the year (full red at 30 %). Striped: the pond reaches 100 °C at some point, where it would boil and the model no longer applies.</p>
-    <p>Solid slab: click anywhere. The values come from the four nearest model runs; where we checked, they were within about 1 °C of a direct run. Aerogels and sheet stacks move along their own line, and every tick on it is a separate run. Sheet-stack mode shows all 672 stacks we ran, one line per sheet clarity. Glass and film have no low-e option.</p>
+    <p>Solid slab: click anywhere. The values come from the four nearest model runs; where we checked, they were within about 1 °C of a direct run. Each preset starts at its most habitable setting, and its marker is coloured by its own result. Aerogels, sheet stacks, glass and rhubarb move along their own line, and every tick on it is a separate run. A stack of sheets holds heat differently from a solid slab with the same τ and G, so a stack's marker can differ from the shading around it. Sheet-stack mode shades the region our 672 stacks cover from their own runs; click inside it to pick the nearest stack. Glass and film have no low-e option.</p>
     <p>Model: a 1-D heat model of the cover, the pond and ice-rich ground to 45 m depth, run for four Mars years in 2-minute steps. Sunlight, air temperature and sky infrared come from the Mars Climate Database v6.2 (climatology scenario), one repeating climate year. It leaves out walls and edges, plants, and dust or frost on the cover, and treats sunlight as one broad band. The low-e coating's optics are assumed.</p>
-    <p>Materials: silica and silanized cellulose aerogel from published values compiled in Pioneer's Memo 1.2 (silica at 25 mm, as in Wordsworth et al. 2019); Pioneer cellulose aerogel measured in our lab; polar bear fur after Leroy et al. 2024; noble rhubarb after Feng et al. 2023. Photos: Wikimedia Commons, credited under each photo.</p>
+    <p>Materials: silica and silanized cellulose aerogel from published values compiled in Pioneer's Memo 1.2 (Wordsworth et al. 2019 used 25 mm of silica aerogel); Pioneer cellulose aerogel measured in our lab; polar bear fur after Leroy et al. 2024; noble rhubarb after Feng et al. 2023. Photos: Wikimedia Commons, credited under each photo.</p>
     <p>Code and data: <a href="https://github.com/Pioneer-Research-Labs/mars-greenhouse-explorer">github.com/Pioneer-Research-Labs/mars-greenhouse-explorer</a>. The repository has the model, the scripts that ran it and built this page, and the climate inputs; fork it to try other covers, places or rules.</p>
   </section>
 </main>
@@ -139,7 +139,7 @@ h2 { font: 700 1.3rem/1.2 var(--f-display); color: var(--fg); margin: 0 0 10px; 
   const NS = 'http://www.w3.org/2000/svg';
   const el = (t, a = {}, p) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; };
   const NB = D.n_bins, BOIL = D.boil;
-  const HOT = 45, HOT_FULL = 0.30;                   // red blends in with the share of year 3 above 45 °C; full at 30 %
+  const HOT = 45, HOT_FULL = 0.20;                   // red blends in with the share of year 3 above 45 °C; full at 20 %
   let lowe = false, mode = 'slab', sel = { kind: 'mat', id: 'pioneer_cellulose_aerogel', L: 10 };
   const eps = () => (lowe ? '0.1' : '0.9');
 
@@ -157,10 +157,10 @@ h2 { font: 700 1.3rem/1.2 var(--f-display); color: var(--fg); margin: 0 0 10px; 
     o[k] = Array.from(A.subarray((3 * c + q) * NB, (3 * c + q + 1) * NB), v => v / 10); return o; }, {});
 
   // ---- map geometry ----
-  const GMIN = 0.03, GMAX = 100, GOFF = 250;          // off-scale column for "no insulation"
+  const GMIN = 0.1, GMAX = 30, GOFF = 80;             // map range (W32); GOFF: "no insulation" column
   const pad = { l: 54, r: 14, t: 10, b: 60 };
   let W = 0, H = 0;
-  const xG = G => { const g = G == null ? GOFF : Math.min(G, GOFF);
+  const xG = G => { const g = G == null || G > GMAX ? GOFF : Math.max(G, GMIN);
     return pad.l + (Math.log(g) - Math.log(GMIN)) / (Math.log(GOFF) - Math.log(GMIN)) * (W - pad.l - pad.r); };
   const yT = t => pad.t + (1 - t) * (H - pad.t - pad.b);
   const Gx = x => Math.exp(Math.log(GMIN) + (x - pad.l) / (W - pad.l - pad.r) * (Math.log(GOFF) - Math.log(GMIN)));
@@ -197,28 +197,64 @@ h2 { font: 700 1.3rem/1.2 var(--f-display); color: var(--fg); margin: 0 0 10px; 
     return stops[3][1];
   }
 
+  let PAL = null;                                    // colours read from CSS once per redraw
+  function palette() {
+    PAL = { r0: hex(css('--red0')), r1: hex(css('--red1')), boil: [css('--boil'), css('--boil2')] };
+  }
+  function shade(v, h) {                             // liquid green, blended toward red with time above 45 °C
+    const w = Math.min(1, Math.max(0, h) / HOT_FULL), g = rampColor(v);
+    return g.map((c, q) => Math.round(c + w * (PAL.r0[q] + w * (PAL.r1[q] - PAL.r0[q]) - c)));
+  }
+  const outcome = s => (s.boils ? PAL.boil[1] : `rgb(${shade(100 * s.liquid_time, s.hot_time)})`);
+  function stackPoly() {                             // outline of every stack we ran (2+ sheets), screen coords
+    const P = panelsNow().filter(p => p.N >= 2), T = [...new Set(P.map(p => p.T1))].sort((a, b) => a - b);
+    const Ns = [...new Set(P.map(p => p.N))].sort((a, b) => a - b), n0 = Ns[0], n1 = Ns[Ns.length - 1];
+    const at = (t, n) => P.find(p => p.T1 === t && p.N === n);
+    const edge = [...Ns.map(n => at(T[0], n)), ...T.slice(1).map(t => at(t, n1)),
+                  ...Ns.slice(0, -1).reverse().map(n => at(T[T.length - 1], n)), ...T.slice(1, -1).reverse().map(t => at(t, n0))];
+    return edge.filter(Boolean).map(p => [xG(p.G), yT(p.tau)]);
+  }
+  function inside(poly, x, y) {
+    let c = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const [xi, yi] = poly[i], [xj, yj] = poly[j];
+      if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c;
+    }
+    return c;
+  }
+  function nearestStack(x, y) {
+    let best = null, d0 = Infinity;
+    for (const p of panelsNow()) if (p.N >= 2) {
+      const d = (xG(p.G) - x) ** 2 + (yT(p.tau) - y) ** 2; if (d < d0) { d0 = d; best = p; }
+    }
+    return best;
+  }
+
   function drawHeat() {
+    palette();
     const box = $('mapwrap').getBoundingClientRect(); W = box.width; H = box.height;
     const cv = $('heat'), dpr = Math.min(2, window.devicePixelRatio || 1), s = 3;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     const ctx = cv.getContext('2d'); ctx.scale(dpr, dpr);
     ctx.fillStyle = css('--nodata'); ctx.fillRect(0, 0, W, H);
     const nx = Math.ceil(W / s), ny = Math.ceil(H / s), V = new Array(nx * ny), S = new Array(nx * ny), B = new Array(nx * ny), R = new Array(nx * ny);
-    for (let a = 0; a < ny; a++) for (let b = 0; b < nx; b++) {
+    if (mode === 'stack') {                            // shade the stacks' region from the stack runs themselves
+      const poly = stackPoly();
+      for (let a = 0; a < ny; a++) for (let b = 0; b < nx; b++) {
+        const x = b * s + s / 2, y = a * s + s / 2;
+        if (!inside(poly, x, y)) continue;
+        ctx.fillStyle = outcome(nearestStack(x, y).summary); ctx.fillRect(b * s, a * s, s, s);
+      }
+    } else for (let a = 0; a < ny; a++) for (let b = 0; b < nx; b++) {
       const x = b * s + s / 2, y = a * s + s / 2, k = a * nx + b;
       const C = (x < pad.l || x > xG(GMAX) || y > H - pad.b || y < pad.t) ? null : corners(Ty(y), Gx(x));
       if (!C) { V[k] = null; continue; }
       V[k] = 100 * gridAt('liquid', 0, 0, C); S[k] = gridAt('spell', 0, 0, C); B[k] = gridAt('tmax', 0, 0, C) >= BOIL;
       R[k] = gridAt('hot', 0, 0, C);
     }
-    const boil = [css('--boil'), css('--boil2')], r0 = hex(css('--red0')), r1 = hex(css('--red1'));
-    const shade = (v, h) => {                          // liquid green, blended toward red with time above 45 °C
-      const w = Math.min(1, Math.max(0, h) / HOT_FULL), g = rampColor(v);
-      return g.map((c, q) => Math.round(c + w * (r0[q] + w * (r1[q] - r0[q]) - c)));
-    };
-    for (let a = 0; a < ny; a++) for (let b = 0; b < nx; b++) {
+    if (mode === 'slab') for (let a = 0; a < ny; a++) for (let b = 0; b < nx; b++) {
       const k = a * nx + b, v = V[k]; if (v == null) continue;
-      ctx.fillStyle = B[k] ? boil[Math.floor((a + b) / 2) % 2] : `rgb(${shade(v, R[k])})`;
+      ctx.fillStyle = B[k] ? PAL.boil[Math.floor((a + b) / 2) % 2] : `rgb(${shade(v, R[k])})`;
       ctx.fillRect(b * s, a * s, s, s);
     }
     const rc = $('ramp'); const st = [0, 10, 50, 100].map(v => `rgb(${rampColor(v)}) ${v}%`);
@@ -252,7 +288,7 @@ h2 { font: 700 1.3rem/1.2 var(--f-display); color: var(--fg); margin: 0 0 10px; 
       el('line', { x1: pad.l, x2: xG(GMAX), y1: yT(t), y2: yT(t), stroke: css('--rule'), 'stroke-width': 0.6, opacity: 0.6 }, svg);
       el('text', { x: pad.l - 6, y: yT(t) + 4, 'text-anchor': 'end' }, ax).textContent = `${Math.round(t * 100)}%`;
     }
-    for (const G of [0.03, 0.1, 0.3, 1, 3, 10, 30, 100])
+    for (const G of [0.1, 0.3, 1, 3, 10, 30])
       el('text', { x: xG(G), y: H - pad.b + 15, 'text-anchor': 'middle' }, ax).textContent = G;
     el('text', { x: xG(GOFF) - 4, y: H - pad.b + 15, 'text-anchor': 'end' }, ax).textContent = 'none';
     el('line', { x1: xG(GMAX) + 4, x2: xG(GMAX) + 4, y1: pad.t, y2: H - pad.b, stroke: css('--rule'), 'stroke-dasharray': '2 3' }, svg);
@@ -278,24 +314,16 @@ h2 { font: 700 1.3rem/1.2 var(--f-display); color: var(--fg); margin: 0 0 10px; 
         g.addEventListener('click', e => { e.stopPropagation(); select({ kind: 'mat', id: m0.id, L: q.v }); });
       });
     }
-    if (mode === 'stack') {                            // full lattice: one line per sheet clarity, no presets
-      const P = panelsNow(), T1 = sel.kind === 'panel' ? D.panels[sel.i].T1 : null, byT1 = {};
-      for (const p of P) (byT1[p.T1] = byT1[p.T1] || []).push(p);
-      for (const t in byT1) {
-        const L = byT1[t].sort((a, b) => a.N - b.N), on = +t === T1;
-        el('polyline', { points: L.map(p => `${xG(p.G)},${yT(p.tau)}`).join(' '), fill: 'none', stroke: css('--fg'), 'stroke-width': on ? 2 : 0.8, opacity: on ? 0.9 : 0.3 }, svg);
-        for (const p of L) el('circle', { cx: xG(p.G), cy: yT(p.tau), r: on ? 3 : 1.6, fill: css('--fg'), opacity: on ? 1 : 0.35 }, svg);
-        if (on) for (const p of L) if ([1, 2, 4, 8, 12, 20].includes(p.N) && p.N !== D.panels[sel.i].N)
-          el('text', { x: xG(p.G) + 6, y: yT(p.tau) + 14, 'font-size': 10.5, fill: css('--muted'), stroke: css('--bg'), 'stroke-width': 3, 'paint-order': 'stroke', 'font-family': css('--f-mono') }, svg).textContent = p.N;
-      }
-    }
+    if (mode === 'stack')                              // the region every stack we ran covers; click inside
+      el('polygon', { points: stackPoly().map(p => p.join(',')).join(' '), fill: 'none', stroke: css('--fg'), 'stroke-width': 1.3, 'stroke-linejoin': 'round' }, svg);
     if (mode === 'slab') for (const m of D.materials) {
       const P0 = matPos(m, matL(m)), x = xG(P0.G), y = yT(P0.tau), on = sel.kind === 'mat' && m.id === sel.id;
       const g = el('g', { tabindex: 0, role: 'button', 'aria-label': m.label, style: 'cursor:pointer' }, svg);
-      const r = on ? 7 : 5;
-      if (m.group === 'abiological') el('rect', { x: x - r, y: y - r, width: 2 * r, height: 2 * r, fill: css('--bg'), stroke: css('--fg'), 'stroke-width': 1.8 }, g);
-      else if (m.group === 'reference') el('path', { d: `M${x},${y - r - 1} L${x + r + 1},${y + r} L${x - r - 1},${y + r} Z`, fill: css('--bg'), stroke: css('--fg'), 'stroke-width': 1.6 }, g);
-      else el('circle', { cx: x, cy: y, r, fill: css('--accent'), stroke: css('--bg'), 'stroke-width': 1.5 }, g);
+      const r = on ? 7 : 5.5, fill = outcome(m.stack ? P0.panel.summary : P0.run.summary);   // its own result
+      const mk = { fill, stroke: css('--fg'), 'stroke-width': 1.6 };
+      if (m.group === 'abiological') el('rect', { ...mk, x: x - r, y: y - r, width: 2 * r, height: 2 * r }, g);
+      else if (m.group === 'reference') el('path', { ...mk, d: `M${x},${y - r - 1} L${x + r + 1},${y + r} L${x - r - 1},${y + r} Z` }, g);
+      else el('circle', { ...mk, cx: x, cy: y, r }, g);
       if (on) ring(svg, x, y, r, m.thick ? `${m.label}, ${stepLab(m, matL(m))}` : m.stack ? `${m.label}, ${P0.v} sheets` : m.label);
       el('title', {}, g).textContent = m.label;
       g.addEventListener('click', e => { e.stopPropagation(); select({ kind: 'mat', id: m.id, L: m.L0 }); });
@@ -317,9 +345,7 @@ h2 { font: 700 1.3rem/1.2 var(--f-display); color: var(--fg); margin: 0 0 10px; 
       const tau = Ty(y), G = Gx(x);
       if (corners(tau, G)) select({ kind: 'pt', tau, G });
     } else {
-      let best = null, d0 = 900;
-      for (const p of panelsNow()) { const d = (xG(p.G) - x) ** 2 + (yT(p.tau) - y) ** 2; if (d < d0) { d0 = d; best = p.i; } }
-      if (best != null) select({ kind: 'panel', i: best });
+      if (inside(stackPoly(), x, y)) select({ kind: 'panel', i: nearestStack(x, y).i });
     }
   });
 
@@ -381,7 +407,7 @@ h2 { font: 700 1.3rem/1.2 var(--f-display); color: var(--fg); margin: 0 0 10px; 
     }
     const title = { 'text-anchor': 'middle', 'font-size': 15, 'font-weight': 700, fill: css('--fg'), 'font-family': css('--f-body') };
     el('text', { ...title, x: (p.l + Wt - p.r) / 2, y: Ht - 6 }, svg).textContent = 'Mars years (one = 687 Earth days)';
-    el('text', { ...title, x: 16, y: (p.t + Ht - p.b) / 2, transform: `rotate(-90 16 ${(p.t + Ht - p.b) / 2})` }, svg).textContent = 'Pond temperature, °C';
+    el('text', { ...title, x: 16, y: (p.t + Ht - p.b) / 2, transform: `rotate(-90 16 ${(p.t + Ht - p.b) / 2})` }, svg).textContent = 'Internal temperature, °C';
     const key = el('g', { 'font-size': 11.5, fill: css('--muted'), 'font-family': css('--f-body') }, svg);
     el('rect', { x: p.l + 8, y: p.t + 8, width: 16, height: 9, fill: css('--fg'), opacity: 0.18 }, key);
     el('text', { x: p.l + 29, y: p.t + 16.5 }, key).textContent = 'daily low to high';

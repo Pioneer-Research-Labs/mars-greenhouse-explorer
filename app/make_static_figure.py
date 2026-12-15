@@ -21,23 +21,18 @@ HERE = Path(__file__).resolve().parent
 D = json.loads((HERE / 'mockup' / 'data.json').read_text())
 OUT = HERE / 'figures' / 'explorer_map.png'
 OUT2 = HERE / 'figures' / 'explorer_figure.png'
-SHOW = ('silica_aerogel', 25)                                       # preset and thickness for the chart
+SHOW = 'silica_aerogel'                                             # preset for the chart, at its default
 EPS = '0.9'                                                         # plain covers (page default)
-GMIN, GMAX, GOFF = 0.03, 100.0, 250.0                               # GOFF: "no insulation" column
+GMIN, GMAX, GOFF = 0.1, 30.0, 80.0                                  # as the page (W32); GOFF: "no insulation"
 INK, MUTED, BG = '#1f2328', '#5b636b', '#fbfaf7'
 RAMP = LinearSegmentedColormap.from_list('liquid', [(0, '#ece6d9'), (0.10, '#d6e3b8'), (0.50, '#8dbb72'),
                                                     (1, '#2f6f4f')])
-LABELS = {  # preset id -> (label, offset in points); positions from data.json
-    'silica_aerogel': ('Silica aerogel, 25 mm', (8, 6)),
-    'pioneer_cellulose_aerogel': ('Pioneer cellulose aerogel', (8, 6)),
-    'silanized_cellulose_aerogel': ('Silanized cellulose aerogel', (8, 4)),
-    'ca_sheets': ('Cellulose acetate sheets, 12', (9, -13)),
-    'fur': ('Polar bear fur', (8, 2)),
-    'rhubarb': ('Noble rhubarb', (-8, 6)),
-    'glass': ('Double glass', (-8, -12)),
-    'pe1': ('Plastic film', (-9, 0)),
-    'open': ('No cover', (-9, 0)),
+LABELS = {  # preset id -> offset of its label in points; text and position from data.json
+    'silica_aerogel': (10, 8), 'pioneer_cellulose_aerogel': (10, 6), 'silanized_cellulose_aerogel': (10, 4),
+    'ca_sheets': (10, -12), 'fur': (10, 2), 'rhubarb': (-9, -13), 'glass': (10, 6), 'pe1': (-9, 0),
+    'open': (-9, 0),
 }
+NAMES = {'pe1': 'Plastic film', 'open': 'No cover', 'fur': 'Polar bear fur'}
 
 
 def grid_field(key):
@@ -58,22 +53,38 @@ def interp(F, tau, G):
     return np.where(bad, np.nan, v)
 
 
+def unit(m, v):
+    u = m.get('unit', 'mm') if 'thick' in m else 'sheets'
+    return f'{v} mm' if u == 'mm' else f"{v} {u[:-1] if v == 1 else u}"
+
+
 def preset_points():
+    """id -> (tau, G, group, label, summary) at each preset's default setting, plain covers."""
     pts = {}
     for m in D['materials']:
         if 'thick' in m:
             t = next(q for q in m['thick'] if q['L'] == m['L0'])
-            pts[m['id']] = (t['tau'], t['G'], m['group'])
+            pts[m['id']] = (t['tau'], t['G'], m['group'], f"{m['label']}, {unit(m, m['L0'])}", t['runs'][EPS]['summary'])
         elif 'stack' in m:
             p = next(q for q in D['panels'] if q['T1'] == m['stack']['T1'] and q['N'] == m['L0'] and q['lowe'] == 0)
-            pts[m['id']] = (p['tau'], p['G'], m['group'])
+            pts[m['id']] = (p['tau'], p['G'], m['group'], f"{m['label']}, {unit(m, m['L0'])}", p['summary'])
         else:
-            pts[m['id']] = (m['tau'], m['G'], m['group'])
+            pts[m['id']] = (m['tau'], m['G'], m['group'], NAMES.get(m['id'], m['label']), m['runs']['fixed']['summary'])
     return pts
 
 
+def outcome(s):
+    """A cover's own result in the map's colours: liquid green blended to red by time above 45 C."""
+    if s['boils']:
+        return '#b3ab9d'
+    g = np.array(RAMP(s['liquid_time'])[:3])
+    w = min(1.0, s['hot_time'] / 0.20)
+    r = np.array([0xef, 0xc3, 0xb0]) / 255 + w * (np.array([0xb2, 0x3c, 0x22]) - np.array([0xef, 0xc3, 0xb0])) / 255
+    return tuple(g + w * (r - g))
+
+
 def draw_map(fig, ax, ring=None):
-    lg = np.linspace(np.log(GMIN), np.log(GMAX), 700)
+    lg = np.linspace(np.log(GMIN), np.log(GMAX), 700)                # map range only: no sawtooth edges
     G, tau = np.meshgrid(np.exp(lg), np.linspace(0.02, 1.0, 500))
     liq = 100 * interp(grid_field('liquid'), tau, G)
     spell = interp(grid_field('spell'), tau, G)
@@ -83,7 +94,7 @@ def draw_map(fig, ax, ring=None):
     ax.set_facecolor('#f6f3ee')
     im = ax.pcolormesh(G, tau, np.where(boil, np.nan, liq), cmap=RAMP, vmin=0, vmax=100, shading='auto',
                        rasterized=True)                             # for the colour bar
-    w = np.clip(np.nan_to_num(hot) / 0.30, 0, 1)[..., None]         # red blends in with time above 45 C, as the page
+    w = np.clip(np.nan_to_num(hot) / 0.20, 0, 1)[..., None]         # red blends in with time above 45 C, as the page
     r0, r1 = np.array([0xef, 0xc3, 0xb0]) / 255, np.array([0xb2, 0x3c, 0x22]) / 255
     rgba = RAMP(np.nan_to_num(liq) / 100)
     rgba[..., :3] = rgba[..., :3] + w * (r0 + w * (r1 - r0) - rgba[..., :3])
@@ -98,29 +109,23 @@ def draw_map(fig, ax, ring=None):
     ax.contour(G, tau, ok, levels=[100], colors=INK, linestyles='--', linewidths=1.3)
 
     pts = preset_points()
-    for mid, (t, g, grp) in pts.items():
+    for mid, (t, g, grp, text, summ) in pts.items():
         if mid not in LABELS:                                  # other sheet stacks: page only
             continue
-        x = GOFF if g is None else g
-        kw = dict(s=55, zorder=5, linewidths=1.5)
-        if grp == 'abiological':
-            ax.scatter([x], [t], marker='s', facecolors=BG, edgecolors=INK, **kw)
-        elif grp == 'reference':
-            ax.scatter([x], [t], marker='^', facecolors=BG, edgecolors=INK, **kw)
-        else:
-            ax.scatter([x], [t], marker='o', facecolors='#2f6f4f', edgecolors=BG, **kw)
-        lab = LABELS.get(mid)
-        if lab:
-            text, (dx, dy) = lab
+        x = GOFF if g is None or g > GMAX else g
+        kw = dict(s=60, zorder=5, linewidths=1.5, facecolors=[outcome(summ)], edgecolors=INK)   # own result
+        ax.scatter([x], [t], marker={'abiological': 's', 'reference': '^'}.get(grp, 'o'), **kw)
+        if True:
+            dx, dy = LABELS[mid]
             ax.annotate(text, (x, t), xytext=(dx, dy), textcoords='offset points', fontsize=9.5, color=INK,
                         ha='left' if dx > 0 else 'right', va='center', zorder=6,
                         bbox=dict(boxstyle='round,pad=0.15', fc=BG, ec='none', alpha=0.75))
 
     ax.set_xscale('log')
-    ax.set_xlim(GMIN, 400)
+    ax.set_xlim(GMIN, GOFF * 1.35)
     ax.set_ylim(0, 1.02)
-    ax.axvline(GMAX * 1.25, color=MUTED, lw=0.8, ls=':')
-    ticks = [0.03, 0.1, 0.3, 1, 3, 10, 30, 100]
+    ax.axvline(GMAX * 1.3, color=MUTED, lw=0.8, ls=':')
+    ticks = [0.1, 0.3, 1, 3, 10, 30]
     ax.set_xticks(ticks + [GOFF])
     ax.set_xticklabels([f'{v:g}' for v in ticks] + ['none'])
     ax.minorticks_off()
@@ -143,16 +148,16 @@ def draw_map(fig, ax, ring=None):
                Patch(facecolor='#e2ddd3', edgecolor='#6b6459', hatch='////', lw=0, label='Pond reaches boiling')]
     ax.legend(handles=handles, loc='lower right', bbox_to_anchor=(0.97, 0.03), frameon=True, framealpha=0.85, facecolor=BG, edgecolor='none', fontsize=9.5)
     if ring:
-        t, g, _ = preset_points()[ring]
+        t, g = preset_points()[ring][:2]
         ax.scatter([g], [t], s=330, facecolors='none', edgecolors=INK, linewidths=1.8, zorder=7)
         for a in ax.texts:                                     # keep the ringed preset's label clear of the ring
-            if a.get_text().startswith(LABELS[ring][0]):
+            if a.get_text() == preset_points()[ring][3]:
                 a.xyann = (15, 12)
 
 
 def show_series():
-    m = next(q for q in D['materials'] if q['id'] == SHOW[0])
-    t = next(q for q in m['thick'] if q['L'] == SHOW[1]) if 'thick' in m else m
+    m = next(q for q in D['materials'] if q['id'] == SHOW)
+    t = next(q for q in m['thick'] if q['L'] == m['L0']) if 'thick' in m else m
     return m, t['runs'][EPS] if 'thick' in m else t['runs']['fixed']
 
 
@@ -189,11 +194,11 @@ def draw_temp(ax):
     ax.set_yticks([-80, -40, 0, 40, 80])
     ax.set_yticklabels([f'{v}°' for v in (-80, -40, 0, 40, 80)])
     ax.set_xlabel('Mars years (one = 687 Earth days)', fontsize=13, fontweight='bold', labelpad=6)
-    ax.set_ylabel('Pond temperature, °C', fontsize=13, fontweight='bold')
+    ax.set_ylabel('Internal temperature, °C', fontsize=13, fontweight='bold')
     for side in ('top', 'right'):
         ax.spines[side].set_visible(False)
     ax.legend(loc='lower right', frameon=False, fontsize=9.5, ncol=2)
-    lab = f"{m['label']}, {SHOW[1]} mm" if 'thick' in m else m['label']
+    lab = f"{m['label']}, {unit(m, m['L0'])}" if 'thick' in m else m['label']
     ax.set_title(f"Internal temperature: {lab}", fontsize=15, fontweight='bold', loc='left', color=INK)
     ax.text(0.0, -0.2, f"Year 3: mean {s['mean']:+.0f} °C, liquid water {100 * s['liquid_time']:.0f} % of the year, "
             f"longest liquid spell {s['spell']} sols", transform=ax.transAxes, fontsize=9.5, color=MUTED)
@@ -218,11 +223,11 @@ def main():
 
     fig, (ax, at) = plt.subplots(1, 2, figsize=(15, 6.2), dpi=160, facecolor=BG,       # map + chart
                                  gridspec_kw=dict(width_ratios=[1.25, 1], wspace=0.28))
-    draw_map(fig, ax, ring=SHOW[0])
+    draw_map(fig, ax, ring=SHOW)
     ax.set_title('Light through vs heat loss', fontsize=15, fontweight='bold', loc='left', color=INK)
     draw_temp(at)
     footer(fig, 'Brine pond at 40°N on Mars, covers without low-e coating. Map: third model year. '
-           'Circled cover: its pond temperature over four model years.')
+           'Circled cover: its internal temperature over four model years.')
     fig.subplots_adjust(left=0.06, right=0.98, top=0.92, bottom=0.2)
     fig.savefig(OUT2, facecolor=BG)
     plt.close(fig)

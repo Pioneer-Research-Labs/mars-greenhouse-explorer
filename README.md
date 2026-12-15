@@ -20,13 +20,18 @@ Every cover is reduced to two numbers:
 
 The map shades each (τ, G) by the share of the third simulated Mars year that the top of the
 pond is liquid. Liquid means at least half of the pond water is liquid on the brine's freezing
-curve, which is −3.4 °C or warmer. The dashed line marks covers that keep at least 100 sols in a
-row liquid, night included. Red marks covers where the pond is above 45 °C for at least 10 % of
-the year (too warm for photosynthesis). Striped covers reach 100 °C at some point, where the pond
-would boil and the model no longer applies.
+curve, which is −3.4 °C or warmer. The shading turns red as the pond spends more of the year above
+45 °C (too warm for photosynthesis; full red at 20 % of the year). Striped covers reach 100 °C at
+some point, where the pond would boil and the model no longer applies. For each cover the page also
+gives the longest liquid spell (sols in a row with liquid water, night included); the static images
+in `app/figures/` mark where that reaches 100 sols with a dashed line. The map covers G from 0.1 to
+30 W/m²K; anything that insulates less sits in the "none" column.
 
 Clicking the map in slab mode interpolates between the four nearest model runs (bilinear in τ and
-log τ/G). On 20 check runs between grid points, the interpolated year-3 mean and maximum were within
+log τ/G). Preset markers are coloured by their own run. A stack of sheets holds heat differently from
+a solid slab with the same τ and G, so in sheet-stack mode the region our 672 stacks cover is shaded
+from the stack runs themselves, and a click picks the nearest stack. Each preset starts at its most
+habitable setting (most liquid water, least time above 45 °C). On 20 check runs between grid points, the interpolated year-3 mean and maximum were within
 0.7 °C of a direct run. Every preset, thickness, sheet count, bract and pane count shown is its own
 model run.
 

@@ -233,6 +233,48 @@ for mid, label, group, path, src in FIXED:
                           G=(round(G, 4) if np.isfinite(G) else None),
                           runs={'fixed': dict(summary=summary(z), series=series_json(z))}))
 
+# ---- default settings (round 14, W32): each stepping preset starts at its most habitable
+# setting on the page's default view (plain, no low-e): highest liquid share minus share above
+# 45 C, boiling excluded; ties keep the current default. Markers must not overlap on the map:
+# biological presets are placed first, and any other preset that would land within MIN_SEP
+# of an already-placed one moves to its next-best setting. Map axes as the page (W32).
+MAP_GMIN, MAP_GMAX, MAP_GOFF = 0.1, 30.0, 80.0                      # "no insulation" column at GOFF
+MIN_SEP = 0.045                                                     # in axis fractions
+
+
+def map_xy(tau, G):
+    g = MAP_GOFF if G is None or G > MAP_GMAX else max(G, MAP_GMIN)
+    return np.log(g / MAP_GMIN) / np.log(MAP_GOFF / MAP_GMIN), tau
+
+
+def options(m):
+    """(setting, tau, G, summary) for a stepping preset, plain covers."""
+    if 'thick' in m:
+        return [(t['L'], t['tau'], t['G'], t['runs']['0.9']['summary']) for t in m['thick']]
+    return [(p['N'], p['tau'], p['G'], p['summary']) for p in panels
+            if p['T1'] == m['stack']['T1'] and p['lowe'] == 0]
+
+
+def habitable(s):
+    return -9.0 if s['boils'] else s['liquid_time'] - s['hot_time']
+
+
+placed = [map_xy(m['tau'], m['G']) for m in materials if 'runs' in m and 'fixed' in m['runs']]
+steppers = [m for m in materials if 'thick' in m or 'stack' in m]
+for m in sorted(steppers, key=lambda q: q['group'] != 'biological'):          # biological first
+    opts = sorted(options(m), key=lambda o: (-round(habitable(o[3]), 3), o[0] != m['L0']))
+    for v, tau, G, s in opts:
+        x, y = map_xy(tau, G)
+        if all(np.hypot(x - a, y - b) >= MIN_SEP for a, b in placed):
+            break
+    else:
+        v, tau, G, s = opts[0]
+        x, y = map_xy(tau, G)
+    print(f"  default {m['id']}: {m['L0']} -> {v} (liquid {100 * s['liquid_time']:.0f} %, "
+          f"above 45 C {100 * s['hot_time']:.0f} %)")
+    m['L0'] = v
+    placed.append((x, y))
+
 # ---- photos (Devon's final picks, 2026-12-12; DECISIONS W13) --------------------------
 PICKS = {1: '01a', 2: '02b', 3: '03a', 4: '04c', 5: '05b', 6: '06b', 7: '07a', 8: '08a', 9: '09c',
          10: '10a', 11: '11a', 12: '12a', 13: '13b', 14: '14a', 15: '15b'}
