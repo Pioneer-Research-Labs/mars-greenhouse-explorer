@@ -290,6 +290,7 @@ for b, pid in PICKS.items():
 (OUT / 'data.json').write_text(json.dumps(dict(
     grid=grid, panels=panels, materials=materials, photos=photos, sols_per_year=Y, bin_sols=BIN,
     n_bins=NB, t_liquid=round(T_LIQ, 2), boil=BOIL,
+    fresnel=round(RG.W.fresnel_limit(), 4),                 # one clear uncoated stack sheet (W34)
     traces=dict(slab={'0.9': 'slab_0.9.txt', '0.1': 'slab_0.1.txt'}, panels='panels.txt')),
     separators=(',', ':'), allow_nan=False))
 sizes = {p.name: p.stat().st_size//1024 for p in [OUT/'data.json', OUT/'slab_0.9.txt', OUT/'slab_0.1.txt', OUT/'panels.txt']}

@@ -73,6 +73,12 @@ h2 { font: 700 1.3rem/1.2 var(--f-display); color: var(--fg); margin: 0 0 10px; 
 .notes { border-top: 1px solid var(--rule); padding-top: 14px; color: var(--muted); font-size: 0.85rem; display: grid; gap: 6px; }
 .notes p { margin: 0; }
 #sub { margin-top: 12px; }
+.slider { margin-top: 14px; display: grid; gap: 6px; font-size: 0.9rem; }
+.slider label { font-weight: 600; }
+.slider .track { position: relative; padding-bottom: 20px; }
+.slider input { width: 100%; margin: 0; accent-color: var(--accent); }
+.fres { position: absolute; top: -2px; height: 24px; border-left: 2px solid var(--fg); pointer-events: none; }
+.fres span { position: absolute; top: 24px; transform: translateX(-50%); white-space: nowrap; font: 0.74rem var(--f-mono); color: var(--muted); }
 .notes a { color: var(--accent); }
 .seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 999px; overflow: hidden; }
 .seg button { font: 0.85rem var(--f-body); color: var(--fg); background: var(--panel); border: 0; padding: 4px 12px; cursor: pointer; }
@@ -102,6 +108,10 @@ h2 { font: 700 1.3rem/1.2 var(--f-display); color: var(--fg); margin: 0 0 10px; 
         <span class="legend"><span class="swatch"></span> boils</span>
         <span class="key"><span><svg width="12" height="12"><circle cx="6" cy="6" r="4.5" fill="none" stroke="var(--fg)" stroke-width="1.6"/></svg>biological</span><span><svg width="12" height="12"><rect x="2" y="2" width="8" height="8" fill="none" stroke="var(--fg)" stroke-width="1.6"/></svg>abiological</span></span>
       </div>
+      <div class="slider" id="t1row" hidden>
+        <label for="t1">Light through per sheet: <output id="t1v"></output></label>
+        <div class="track"><input type="range" id="t1" min="75" max="95" step="1"><span class="fres" id="fres"><span id="fresl"></span></span></div>
+      </div>
       <div class="group" id="sub" hidden></div>
     </div>
     <div class="strip">
@@ -130,7 +140,7 @@ h2 { font: 700 1.3rem/1.2 var(--f-display); color: var(--fg); margin: 0 0 10px; 
     <h2>About this figure</h2>
     <p>Each point on the map is a greenhouse cover over a pond of salty water (brine) mixed with soil, at 40°N on Mars. Light through (τ): the share of sunlight the cover lets straight through. Heat loss (G): how much heat leaks out through the cover, per square metre and per degree of temperature difference (W/m²K). Similar Earth environment: a photo of a place on Earth with roughly the same temperatures and amount of liquid water.</p>
     <p>Shading: the share of the third Mars year that the top of the pond is at least half liquid (−3.4 °C or warmer for this brine). The longest liquid spell (sols in a row with liquid water, night included) is in the stats under the chart. Red: the pond spends part of the year above 45 °C, too warm for photosynthesis; the redder, the more of the year (full red at 30 %). Striped: the pond reaches 100 °C at some point, where it would boil and the model no longer applies.</p>
-    <p>Solid slab: click anywhere. The values come from the four nearest model runs; where we checked, they were within about 1 °C of a direct run. Each preset starts at its most habitable setting, and its marker is coloured by its own result. Aerogels, sheet stacks, glass and rhubarb move along their own line, and every tick on it is a separate run. A stack of sheets holds heat differently from a solid slab with the same τ and G, so a stack's marker can differ from the shading around it. Sheet-stack mode shades the region our 672 stacks cover from their own runs (blended between neighbouring stacks), with the solid-slab map faded behind it; click inside it to pick the nearest stack. Glass and film have no low-e option.</p>
+    <p>Solid slab: click anywhere. The values come from the four nearest model runs; where we checked, they were within about 1 °C of a direct run. Each preset starts at its most habitable setting, and its marker is coloured by its own result. Aerogels, sheet stacks, glass and rhubarb move along their own line, and every tick on it is a separate run. A stack of sheets holds heat differently from a solid slab with the same τ and G, so a stack's marker can differ from the shading around it. Sheet-stack mode shades the region our 672 stacks cover from their own runs (blended between neighbouring stacks), with the solid-slab map faded behind it; click inside it to pick the nearest stack, or use the slider for how much light each sheet lets through. The Fresnel limit is the most a clear, uncoated sheet can pass (reflection at its two surfaces); clearer sheets need an anti-reflection coating. Glass and film have no low-e option.</p>
     <p>Model: a 1-D heat model of the cover, the pond and ice-rich ground to 45 m depth, run for four Mars years in 2-minute steps. Sunlight, air temperature and sky infrared come from the Mars Climate Database v6.2 (climatology scenario), one repeating climate year. It leaves out walls and edges, plants, and dust or frost on the cover, and treats sunlight as one broad band. The low-e coating's optics are assumed.</p>
     <p>Materials: silica and silanized cellulose aerogel from published values compiled in Pioneer's Memo 1.2 (Wordsworth et al. 2019 used 25 mm of silica aerogel); Pioneer cellulose aerogel measured in our lab; polar bear fur after Leroy et al. 2024; noble rhubarb after Feng et al. 2023. Photos: Wikimedia Commons, credited under each photo.</p>
     <p>Code and data: <a href="https://github.com/Pioneer-Research-Labs/mars-greenhouse-explorer">github.com/Pioneer-Research-Labs/mars-greenhouse-explorer</a>. The repository has the model, the scripts that ran it and built this page, and the climate inputs; fork it to try other covers, places or rules.</p>
@@ -474,6 +484,11 @@ h2 { font: 700 1.3rem/1.2 var(--f-display); color: var(--fg); margin: 0 0 10px; 
     const t = ++ticket, c = await current();
     if (t !== ticket) return;                         // a newer selection won
     buildPicker(); buildSub(); drawMap(); drawTemp(c.S); drawSide(c);
+    if (sel.kind === 'panel') {                        // sheet clarity slider follows the selected stack
+      const T1 = D.panels[sel.i].T1;
+      $('t1').value = Math.round(T1 * 100);
+      $('t1v').textContent = `${Math.round(T1 * 100)} %${T1 > D.fresnel ? ', anti-reflection coated' : ''}`;
+    }
   }
   function buildSub() {                              // thickness chips (aerogels) or sheet chips (stacks)
     const B = $('sub'); B.innerHTML = ''; B.hidden = true;
@@ -495,6 +510,7 @@ h2 { font: 700 1.3rem/1.2 var(--f-display); color: var(--fg); margin: 0 0 10px; 
   function select(s) { sel = s; refresh(); }
   function setMode(m, go = true) {
     mode = m; $('m-slab').setAttribute('aria-pressed', m === 'slab'); $('m-stack').setAttribute('aria-pressed', m === 'stack');
+    $('t1row').hidden = m !== 'stack';
     const ms = sel.kind === 'mat' ? D.materials.find(q => q.id === sel.id) : null;
     if (m === 'stack' && sel.kind !== 'panel')         // carry a stack preset over; otherwise start at 92 %, 12 sheets
       sel = { kind: 'panel', i: (ms && ms.stack ? matPos(ms, matL(ms)).panel : stackRun(0.92, 12)).i };
@@ -504,6 +520,12 @@ h2 { font: 700 1.3rem/1.2 var(--f-display); color: var(--fg); margin: 0 0 10px; 
     }
     if (go) { drawHeat(); refresh(); }
   }
+  $('fres').style.left = `calc(8px + (100% - 16px) * ${(D.fresnel * 100 - 75) / 20})`;   // thumb-centre track
+  $('fresl').textContent = `Fresnel limit, ${(D.fresnel * 100).toFixed(1)} %`;
+  $('t1').addEventListener('input', e => {
+    const T1 = Math.round(+e.target.value) / 100, N = sel.kind === 'panel' ? D.panels[sel.i].N : 8;
+    select({ kind: 'panel', i: stackRun(T1, N).i });
+  });
   $('m-slab').addEventListener('click', () => setMode('slab'));
   $('m-stack').addEventListener('click', () => setMode('stack'));
   $('lowe').addEventListener('change', e => {
