@@ -1,0 +1,262 @@
+{
+ "denver": {
+  "name": "Denver, Colorado, USA",
+  "lat": 39.74,
+  "lon": -104.99,
+  "tz": -7,
+  "key": "denver",
+  "elevation_m": 1600.0,
+  "source": "PVGIS 5.3 TMY API (https://re.jrc.ec.europa.eu/api/v5_3/tmy)",
+  "radiation_db": "PVGIS-ERA5",
+  "meteo_db": "ERA5",
+  "years": "2005-2023",
+  "months_selected": [
+   {
+    "month": 1,
+    "year": 2017
+   },
+   {
+    "month": 2,
+    "year": 2014
+   },
+   {
+    "month": 3,
+    "year": 2006
+   },
+   {
+    "month": 4,
+    "year": 2017
+   },
+   {
+    "month": 5,
+    "year": 2017
+   },
+   {
+    "month": 6,
+    "year": 2017
+   },
+   {
+    "month": 7,
+    "year": 2006
+   },
+   {
+    "month": 8,
+    "year": 2022
+   },
+   {
+    "month": 9,
+    "year": 2005
+   },
+   {
+    "month": 10,
+    "year": 2012
+   },
+   {
+    "month": 11,
+    "year": 2006
+   },
+   {
+    "month": 12,
+    "year": 2016
+   }
+  ],
+  "irradiance_time_offset_h": 0.5,
+  "downloaded": "2026-12-04",
+  "T_air_annual_mean_K": 282.22482534246575
+ },
+ "philly": {
+  "name": "Philadelphia, Pennsylvania, USA",
+  "lat": 39.95,
+  "lon": -75.17,
+  "tz": -5,
+  "key": "philly",
+  "elevation_m": 48.0,
+  "source": "PVGIS 5.3 TMY API (https://re.jrc.ec.europa.eu/api/v5_3/tmy)",
+  "radiation_db": "PVGIS-ERA5",
+  "meteo_db": "ERA5",
+  "years": "2005-2023",
+  "months_selected": [
+   {
+    "month": 1,
+    "year": 2013
+   },
+   {
+    "month": 2,
+    "year": 2013
+   },
+   {
+    "month": 3,
+    "year": 2011
+   },
+   {
+    "month": 4,
+    "year": 2021
+   },
+   {
+    "month": 5,
+    "year": 2014
+   },
+   {
+    "month": 6,
+    "year": 2005
+   },
+   {
+    "month": 7,
+    "year": 2006
+   },
+   {
+    "month": 8,
+    "year": 2011
+   },
+   {
+    "month": 9,
+    "year": 2012
+   },
+   {
+    "month": 10,
+    "year": 2012
+   },
+   {
+    "month": 11,
+    "year": 2017
+   },
+   {
+    "month": 12,
+    "year": 2018
+   }
+  ],
+  "irradiance_time_offset_h": 0.5,
+  "downloaded": "2026-12-04",
+  "T_air_annual_mean_K": 286.3940776255708
+ },
+ "beijing": {
+  "name": "Beijing, China",
+  "lat": 39.9,
+  "lon": 116.41,
+  "tz": 8,
+  "key": "beijing",
+  "elevation_m": 56.0,
+  "source": "PVGIS 5.3 TMY API (https://re.jrc.ec.europa.eu/api/v5_3/tmy)",
+  "radiation_db": "PVGIS-ERA5",
+  "meteo_db": "ERA5",
+  "years": "2005-2023",
+  "months_selected": [
+   {
+    "month": 1,
+    "year": 2008
+   },
+   {
+    "month": 2,
+    "year": 2013
+   },
+   {
+    "month": 3,
+    "year": 2008
+   },
+   {
+    "month": 4,
+    "year": 2019
+   },
+   {
+    "month": 5,
+    "year": 2010
+   },
+   {
+    "month": 6,
+    "year": 2016
+   },
+   {
+    "month": 7,
+    "year": 2016
+   },
+   {
+    "month": 8,
+    "year": 2016
+   },
+   {
+    "month": 9,
+    "year": 2013
+   },
+   {
+    "month": 10,
+    "year": 2008
+   },
+   {
+    "month": 11,
+    "year": 2006
+   },
+   {
+    "month": 12,
+    "year": 2009
+   }
+  ],
+  "irradiance_time_offset_h": 0.5,
+  "downloaded": "2026-12-04",
+  "T_air_annual_mean_K": 285.86424771689497
+ },
+ "utqiagvik": {
+  "name": "Utqiagvik (Barrow), Alaska, USA",
+  "lat": 71.29,
+  "lon": -156.79,
+  "tz": -9,
+  "key": "utqiagvik",
+  "elevation_m": 5.0,
+  "source": "PVGIS 5.3 TMY API (https://re.jrc.ec.europa.eu/api/v5_3/tmy)",
+  "radiation_db": "PVGIS-ERA5",
+  "meteo_db": "ERA5",
+  "years": "2005-2023",
+  "months_selected": [
+   {
+    "month": 1,
+    "year": 2019
+   },
+   {
+    "month": 2,
+    "year": 2017
+   },
+   {
+    "month": 3,
+    "year": 2015
+   },
+   {
+    "month": 4,
+    "year": 2005
+   },
+   {
+    "month": 5,
+    "year": 2022
+   },
+   {
+    "month": 6,
+    "year": 2021
+   },
+   {
+    "month": 7,
+    "year": 2015
+   },
+   {
+    "month": 8,
+    "year": 2022
+   },
+   {
+    "month": 9,
+    "year": 2017
+   },
+   {
+    "month": 10,
+    "year": 2009
+   },
+   {
+    "month": 11,
+    "year": 2006
+   },
+   {
+    "month": 12,
+    "year": 2006
+   }
+  ],
+  "irradiance_time_offset_h": 0.5,
+  "downloaded": "2026-12-04",
+  "T_air_annual_mean_K": 264.3072305936073
+ }
+}

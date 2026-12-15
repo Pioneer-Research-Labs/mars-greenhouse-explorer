@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+precompute/runs*/
+precompute/logs/
+model/outputs/
+model/data/mars_mcd/raw/
+app/site/

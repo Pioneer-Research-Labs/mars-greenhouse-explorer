@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<polygon points="8,28 32,8 56,28" fill="#e0703a"/>
+<polygon points="20,28 32,18 44,28" fill="#f6d2b8"/>
+<rect x="8" y="28" width="48" height="6" fill="#f2b562"/>
+<rect x="8" y="34" width="48" height="24" fill="#b5dcb0"/>
+<rect x="8" y="53" width="48" height="5" fill="#c4532f"/>
+<polygon points="32,36 36,41 32,46 28,41" fill="#3f8f3e"/>
+<polygon points="31,48 27,43 22,46 26,50" fill="#3f8f3e"/>
+<polygon points="33,48 37,43 42,46 38,50" fill="#3f8f3e"/>
+<polyline points="32,45 32,56" fill="none" stroke="#26343b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="20,34 20,58" fill="none" stroke="#26343b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="44,34 44,58" fill="none" stroke="#26343b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="8,34 56,34" fill="none" stroke="#26343b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="8,58 8,28 32,8 56,28 56,58" fill="none" stroke="#26343b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="4,59 60,59" fill="none" stroke="#26343b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
