@@ -22,6 +22,7 @@
   --ramp0: #26292a; --ramp1: #33452c; --ramp2: #4f7d45; --ramp3: #8fd19e; --nodata: #1a1c1f;
   --cold: #8db4e2; --hot: #e59a76; --line: #e6e6e3; --boil: #3a3d40; --boil2: #4b4f53; --red0: #5c3328; --red1: #e0775c; color-scheme: dark; }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body { background: var(--bg); color: var(--fg); font: 15px/1.5 var(--f-body); margin: 0; }
 main { max-width: 1120px; margin: 0 auto; padding-block: 28px 56px;
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
@@ -102,11 +103,11 @@ h2 { font: 700 1.3rem/1.2 var(--f-display); color: var(--fg); margin: 0 0 10px; 
         <span class="legend"><span class="swatch"></span> boils</span>
         <span class="key"><span><svg width="12" height="12"><circle cx="6" cy="6" r="4.5" fill="none" stroke="var(--fg)" stroke-width="1.6"/></svg>biological</span><span><svg width="12" height="12"><rect x="2" y="2" width="8" height="8" fill="none" stroke="var(--fg)" stroke-width="1.6"/></svg>abiological</span></span>
       </div>
+      <div class="group" id="sub" hidden></div>
       <div class="slider" id="t1row" hidden>
         <label for="t1">Light through per sheet: <output id="t1v"></output></label>
         <div class="track"><input type="range" id="t1" min="75" max="95" step="1"><span class="fres" id="fres"><span id="fresl"></span></span></div>
       </div>
-      <div class="group" id="sub" hidden></div>
     </div>
     <div class="strip">
       <h2>Internal temperature, four Mars years</h2>
@@ -167,13 +168,13 @@ h2 { font: 700 1.3rem/1.2 var(--f-display); color: var(--fg); margin: 0 0 10px; 
     o[k] = Array.from(A.subarray((3 * c + q) * NB, (3 * c + q + 1) * NB), v => v / 10); return o; }, {});
 
   // ---- map geometry ----
-  const GMIN = 0.1, GMAX = 30, GOFF = 80;             // map range (W32); GOFF: "no insulation" column
-  const pad = { l: 54, r: 14, t: 10, b: 60 };
+  const GMIN = 0.1, GMAX = 30, OFF = 22;              // map range (W32); OFF: px past the axis for "none" covers
+  const pad = { l: 54, r: 44, t: 10, b: 60 };
   let W = 0, H = 0;
-  const xG = G => { const g = G == null || G > GMAX ? GOFF : Math.max(G, GMIN);
-    return pad.l + (Math.log(g) - Math.log(GMIN)) / (Math.log(GOFF) - Math.log(GMIN)) * (W - pad.l - pad.r); };
+  const xG = G => (G == null || G > GMAX ? W - pad.r + OFF
+    : pad.l + (Math.log(Math.max(G, GMIN)) - Math.log(GMIN)) / (Math.log(GMAX) - Math.log(GMIN)) * (W - pad.l - pad.r));
   const yT = t => pad.t + (1 - t) * (H - pad.t - pad.b);
-  const Gx = x => Math.exp(Math.log(GMIN) + (x - pad.l) / (W - pad.l - pad.r) * (Math.log(GOFF) - Math.log(GMIN)));
+  const Gx = x => Math.exp(Math.log(GMIN) + (x - pad.l) / (W - pad.l - pad.r) * (Math.log(GMAX) - Math.log(GMIN)));
   const Ty = y => 1 - (y - pad.t) / (H - pad.t - pad.b);
 
   // bilinear in (tau, log tau/G) between the four surrounding slab runs (W14)
@@ -307,13 +308,12 @@ h2 { font: 700 1.3rem/1.2 var(--f-display); color: var(--fg); margin: 0 0 10px; 
     }
     for (const G of [0.1, 0.3, 1, 3, 10, 30])
       el('text', { x: xG(G), y: H - pad.b + 15, 'text-anchor': 'middle' }, ax).textContent = G;
-    el('text', { x: xG(GOFF) - 4, y: H - pad.b + 15, 'text-anchor': 'end' }, ax).textContent = 'none';
-    el('line', { x1: xG(GMAX) + 4, x2: xG(GMAX) + 4, y1: pad.t, y2: H - pad.b, stroke: css('--rule'), 'stroke-dasharray': '2 3' }, svg);
+    el('text', { x: xG(null), y: H - pad.b + 15, 'text-anchor': 'middle' }, ax).textContent = 'none';
     const title = { 'text-anchor': 'middle', 'font-size': 15, 'font-weight': 700, fill: css('--fg'), 'font-family': css('--f-body') };
     el('text', { ...title, x: (pad.l + xG(GMAX)) / 2, y: H - 22 }, svg).textContent = 'Heat loss, G (W/m²K, log scale)';
     const end = { 'font-size': 11.5, fill: css('--muted'), 'font-family': css('--f-body') };
     el('text', { ...end, x: pad.l, y: H - 5, 'text-anchor': 'start' }, svg).textContent = '← more insulation';
-    el('text', { ...end, x: xG(GOFF), y: H - 5, 'text-anchor': 'end' }, svg).textContent = 'less insulation →';
+    el('text', { ...end, x: xG(GMAX), y: H - 5, 'text-anchor': 'end' }, svg).textContent = 'less insulation →';
     const yl = el('text', { ...title, x: 15, y: (pad.t + H - pad.b) / 2, transform: `rotate(-90 15 ${(pad.t + H - pad.b) / 2})` }, svg);
     yl.textContent = '% Light Through, τ';
     const m0 = sel.kind === 'mat' ? D.materials.find(q => q.id === sel.id) : null;
@@ -450,8 +450,7 @@ h2 { font: 700 1.3rem/1.2 var(--f-display); color: var(--fg); margin: 0 0 10px; 
     $('sel').textContent = c.label;
     const f = v => `${v > 0 ? '+' : ''}${v.toFixed(0)} °C`;
     $('stats').innerHTML = [['Year mean', f(s.mean)], ['Coldest', f(s.min)], ['Warmest', f(s.max)],
-      ['Liquid water', `${Math.round(s.liquid_time * 100)}% of year`], ['Longest liquid spell', `${s.spell} sols`],
-      ['Above 45 °C', `${Math.round(s.hot_time * 100)}% of year`]]
+      ['Liquid water', `${Math.round(s.liquid_time * 100)}% of year`], ['Longest liquid spell', `${s.spell} sols`]]
       .map(([k, v]) => `<div class="stat"><div class="v">${v}</div><div class="k">${k}</div></div>`).join('');
     const w = $('warn');
     if (s.boils) { w.hidden = false; w.textContent = 'The pond reaches 100 °C, where it would boil and the cover would have to hold pressure like a vessel. The model is not valid there. Shown as computed.'; }

@@ -23,7 +23,7 @@ OUT = HERE / 'figures' / 'explorer_map.png'
 OUT2 = HERE / 'figures' / 'explorer_figure.png'
 SHOW = 'silica_aerogel'                                             # preset for the chart, at its default
 EPS = '0.9'                                                         # plain covers (page default)
-GMIN, GMAX, GOFF = 0.1, 30.0, 80.0                                  # as the page (W32); GOFF: "no insulation"
+GMIN, GMAX, GOFF = 0.1, 30.0, 44.0                                  # as the page; GOFF: "none" covers, just off the axis
 INK, MUTED, BG = '#1f2328', '#5b636b', '#fbfaf7'
 RAMP = LinearSegmentedColormap.from_list('liquid', [(0, '#ece6d9'), (0.10, '#d6e3b8'), (0.50, '#8dbb72'),
                                                     (1, '#2f6f4f')])
@@ -113,21 +113,22 @@ def draw_map(fig, ax, ring=None):
         if mid not in LABELS:                                  # other sheet stacks: page only
             continue
         x = GOFF if g is None or g > GMAX else g
-        kw = dict(s=60, zorder=5, linewidths=1.5, facecolors=[outcome(summ)], edgecolors=INK)   # own result
+        kw = dict(s=60, zorder=5, linewidths=1.5, facecolors=[outcome(summ)], edgecolors=INK, clip_on=False)
         ax.scatter([x], [t], marker={'abiological': 's', 'reference': '^'}.get(grp, 'o'), **kw)
         if True:
             dx, dy = LABELS[mid]
-            ax.annotate(text, (x, t), xytext=(dx, dy), textcoords='offset points', fontsize=9.5, color=INK,
+            ax.annotate(text, (x, t), xytext=(dx, dy), textcoords='offset points', fontsize=9.5, color=INK, annotation_clip=False,
                         ha='left' if dx > 0 else 'right', va='center', zorder=6,
                         bbox=dict(boxstyle='round,pad=0.15', fc=BG, ec='none', alpha=0.75))
 
     ax.set_xscale('log')
-    ax.set_xlim(GMIN, GOFF * 1.35)
+    ax.set_xlim(GMIN, GMAX)
     ax.set_ylim(0, 1.02)
-    ax.axvline(GMAX * 1.3, color=MUTED, lw=0.8, ls=':')
     ticks = [0.1, 0.3, 1, 3, 10, 30]
-    ax.set_xticks(ticks + [GOFF])
-    ax.set_xticklabels([f'{v:g}' for v in ticks] + ['none'])
+    ax.set_xticks(ticks)
+    ax.set_xticklabels([f'{v:g}' for v in ticks])
+    ax.annotate('none', (GOFF, 0), xycoords=('data', 'axes fraction'), xytext=(0, -14), textcoords='offset points',
+                ha='center', va='top', fontsize=11, color=MUTED, annotation_clip=False)
     ax.minorticks_off()
     ax.set_yticks(np.arange(0, 1.01, 0.2))
     ax.set_yticklabels([f'{int(v * 100)}%' for v in np.arange(0, 1.01, 0.2)])
@@ -138,7 +139,7 @@ def draw_map(fig, ax, ring=None):
                     ha=ha, va='top', fontsize=9.5, color=MUTED)
     for s in ('top', 'right'):
         ax.spines[s].set_visible(False)
-    cb = fig.colorbar(im, ax=ax, fraction=0.04, pad=0.02)
+    cb = fig.colorbar(im, ax=ax, fraction=0.04, pad=0.12)
     cb.set_label('Liquid water, % of the year', fontsize=13, fontweight='bold')
     cb.outline.set_visible(False)
     from matplotlib.lines import Line2D
