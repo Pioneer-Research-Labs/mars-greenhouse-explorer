@@ -62,8 +62,9 @@ in `app/figures/` mark where that reaches 100 sols with a dashed line. The map c
 Clicking the map in slab mode interpolates between the four nearest model runs (bilinear in τ and
 log τ/G). Preset markers are coloured by their own run. A stack of sheets holds heat differently from
 a solid slab with the same τ and G, so in sheet-stack mode the region our 672 stacks cover is shaded
-from the stack runs themselves, and a click picks the nearest stack. Each preset starts at its most
-habitable setting (most liquid water, least time above 45 °C). On 20 check runs between grid points, the interpolated year-3 mean and maximum were within
+from the stack runs themselves, and a click picks the nearest stack. Each preset starts at a
+recommended setting, one for plain covers and one for low-e: the most liquid water among settings
+that never boil and spend no more than 5 % of the year above 45 °C. On 20 check runs between grid points, the interpolated year-3 mean and maximum were within
 0.7 °C of a direct run. Every preset, thickness, sheet count, bract and pane count shown is its own
 model run.
 

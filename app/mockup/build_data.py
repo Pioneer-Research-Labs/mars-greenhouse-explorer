@@ -233,47 +233,60 @@ for mid, label, group, path, src in FIXED:
                           G=(round(G, 4) if np.isfinite(G) else None),
                           runs={'fixed': dict(summary=summary(z), series=series_json(z))}))
 
-# ---- default settings (round 14, W32): each stepping preset starts at its most habitable
-# setting on the page's default view (plain, no low-e): highest liquid share minus share above
-# 45 C, boiling excluded; ties keep the current default. Markers must not overlap on the map:
-# biological presets are placed first, and any other preset that would land within MIN_SEP
-# of an already-placed one moves to its next-best setting. Map axes as the page (W32).
-MAP_GMIN, MAP_GMAX, MAP_GOFF = 0.1, 30.0, 80.0                      # "no insulation" column at GOFF
-MIN_SEP = 0.045                                                     # in axis fractions
+# ---- recommended settings (round 15, W36): each stepping preset gets a recommended setting
+# for plain covers and one for low-e (L0e). Rule: drop settings that boil or spend more than
+# 5 % of year 3 above 45 C; of the rest, most liquid water, near-ties (within 1 %) to the
+# cooler one (lower year-3 maximum). If no setting has any liquid water, keep the current
+# default (Pioneer's measured 10 mm, one rhubarb bract). Markers must not overlap: biological
+# presets are placed first; another preset that would land within MIN_SEP of a placed marker
+# moves to its next-best setting. Map axes as the page.
+MAP_GMIN, MAP_GMAX = 0.1, 30.0
+MIN_SEP = 0.03                                                      # in axis fractions (markers ~11 px)
+TOO_WARM = 0.05                                                     # share of year 3 above 45 C
 
 
 def map_xy(tau, G):
-    g = MAP_GOFF if G is None or G > MAP_GMAX else max(G, MAP_GMIN)
-    return np.log(g / MAP_GMIN) / np.log(MAP_GOFF / MAP_GMIN), tau
+    if G is None or G > MAP_GMAX:
+        return 1.05, tau                                            # "none" covers, just off the axis
+    return np.log(max(G, MAP_GMIN) / MAP_GMIN) / np.log(MAP_GMAX / MAP_GMIN), tau
 
 
-def options(m):
-    """(setting, tau, G, summary) for a stepping preset, plain covers."""
+def options(m, eps):
+    """(setting, tau, G, summary) for a stepping preset."""
     if 'thick' in m:
-        return [(t['L'], t['tau'], t['G'], t['runs']['0.9']['summary']) for t in m['thick']]
+        return [(t['L'], t['tau'], t['G'], t['runs'][eps]['summary']) for t in m['thick']]
+    lowe = 1 if eps == '0.1' else 0
     return [(p['N'], p['tau'], p['G'], p['summary']) for p in panels
-            if p['T1'] == m['stack']['T1'] and p['lowe'] == 0]
+            if p['T1'] == m['stack']['T1'] and p['lowe'] == lowe]
 
 
-def habitable(s):
-    return -9.0 if s['boils'] else s['liquid_time'] - s['hot_time']
+def ranked(m, eps):
+    opts = options(m, eps)
+    ok = [o for o in opts if not o[3]['boils'] and o[3]['hot_time'] <= TOO_WARM]
+    if not any(o[3]['liquid_time'] > 0 for o in ok):                 # nothing liquid: keep the default
+        keep = [o for o in opts if o[0] == m['L0']] or opts[:1]
+        return keep + [o for o in opts if o not in keep]
+    ok.sort(key=lambda o: (-round(o[3]['liquid_time'], 2), o[3]['max']))
+    return ok + sorted((o for o in opts if o not in ok), key=lambda o: o[3]['hot_time'])
 
 
-placed = [map_xy(m['tau'], m['G']) for m in materials if 'runs' in m and 'fixed' in m['runs']]
 steppers = [m for m in materials if 'thick' in m or 'stack' in m]
-for m in sorted(steppers, key=lambda q: q['group'] != 'biological'):          # biological first
-    opts = sorted(options(m), key=lambda o: (-round(habitable(o[3]), 3), o[0] != m['L0']))
-    for v, tau, G, s in opts:
-        x, y = map_xy(tau, G)
-        if all(np.hypot(x - a, y - b) >= MIN_SEP for a, b in placed):
-            break
-    else:
-        v, tau, G, s = opts[0]
-        x, y = map_xy(tau, G)
-    print(f"  default {m['id']}: {m['L0']} -> {v} (liquid {100 * s['liquid_time']:.0f} %, "
-          f"above 45 C {100 * s['hot_time']:.0f} %)")
-    m['L0'] = v
-    placed.append((x, y))
+fixed_xy = [map_xy(m['tau'], m['G']) for m in materials if 'runs' in m and 'fixed' in m['runs']]
+for eps in ('0.9', '0.1'):
+    placed = list(fixed_xy)
+    for m in sorted(steppers, key=lambda q: q['group'] != 'biological'):      # biological first
+        opts = ranked(m, eps)
+        for v, tau, G, s in opts:
+            if all(np.hypot(map_xy(tau, G)[0] - a, tau - b) >= MIN_SEP for a, b in placed):
+                break
+        else:
+            v, tau, G, s = opts[0]
+        m.setdefault('L0e', {})[eps] = v
+        placed.append(map_xy(tau, G))
+        print(f"  recommended {m['id']} ({'low-e' if eps == '0.1' else 'plain'}): {v} "
+              f"(liquid {100 * s['liquid_time']:.0f} %, above 45 C {100 * s['hot_time']:.0f} %, max {s['max']:.0f} C)")
+for m in steppers:
+    m['L0'] = m['L0e']['0.9']                                       # plain is the page's default view
 
 # ---- photos (Devon's final picks, 2026-12-12; DECISIONS W13) --------------------------
 PICKS = {1: '01a', 2: '02b', 3: '03a', 4: '04c', 5: '05b', 6: '06b', 7: '07a', 8: '08a', 9: '09c',
