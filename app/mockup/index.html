@@ -124,7 +124,7 @@ h2 { font: 700 1.3rem/1.2 var(--f-display); color: var(--fg); margin: 0 0 10px; 
     <h2>About this figure</h2>
     <p>Each point on the map is a greenhouse cover over a pond of salty water (brine) mixed with soil, at 40°N on Mars. Light through (τ): the share of sunlight the cover lets straight through. Heat loss (G): how much heat leaks out through the cover, per square metre and per degree of temperature difference (W/m²K). Similar Earth environment: a photo of a place on Earth with roughly the same temperatures and amount of liquid water.</p>
     <p>Shading: the share of the third Mars year that the top of the pond is at least half liquid (−3.4 °C or warmer for this brine). The longest liquid spell (sols in a row with liquid water, night included) is in the stats under the chart. Red: the pond spends part of the year above 45 °C, too warm for photosynthesis; the redder, the more of the year (full red at 30 %). Striped: the pond reaches 100 °C at some point, where it would boil and the model no longer applies.</p>
-    <p>Solid slab: click anywhere. The values come from the four nearest model runs; where we checked, they were within about 1 °C of a direct run. Each preset starts at its most habitable setting, and its marker is coloured by its own result. Aerogels, sheet stacks, glass and rhubarb move along their own line, and every tick on it is a separate run. A stack of sheets holds heat differently from a solid slab with the same τ and G, so a stack's marker can differ from the shading around it. Sheet-stack mode shades the region our 672 stacks cover from their own runs; click inside it to pick the nearest stack. Glass and film have no low-e option.</p>
+    <p>Solid slab: click anywhere. The values come from the four nearest model runs; where we checked, they were within about 1 °C of a direct run. Each preset starts at its most habitable setting, and its marker is coloured by its own result. Aerogels, sheet stacks, glass and rhubarb move along their own line, and every tick on it is a separate run. A stack of sheets holds heat differently from a solid slab with the same τ and G, so a stack's marker can differ from the shading around it. Sheet-stack mode shades the region our 672 stacks cover from their own runs (blended between neighbouring stacks), with the solid-slab map faded behind it; click inside it to pick the nearest stack. Glass and film have no low-e option.</p>
     <p>Model: a 1-D heat model of the cover, the pond and ice-rich ground to 45 m depth, run for four Mars years in 2-minute steps. Sunlight, air temperature and sky infrared come from the Mars Climate Database v6.2 (climatology scenario), one repeating climate year. It leaves out walls and edges, plants, and dust or frost on the cover, and treats sunlight as one broad band. The low-e coating's optics are assumed.</p>
     <p>Materials: silica and silanized cellulose aerogel from published values compiled in Pioneer's Memo 1.2 (Wordsworth et al. 2019 used 25 mm of silica aerogel); Pioneer cellulose aerogel measured in our lab; polar bear fur after Leroy et al. 2024; noble rhubarb after Feng et al. 2023. Photos: Wikimedia Commons, credited under each photo.</p>
     <p>Code and data: <a href="https://github.com/Pioneer-Research-Labs/mars-greenhouse-explorer">github.com/Pioneer-Research-Labs/mars-greenhouse-explorer</a>. The repository has the model, the scripts that ran it and built this page, and the climate inputs; fork it to try other covers, places or rules.</p>
@@ -238,24 +238,31 @@ h2 { font: 700 1.3rem/1.2 var(--f-display); color: var(--fg); margin: 0 0 10px; 
     const ctx = cv.getContext('2d'); ctx.scale(dpr, dpr);
     ctx.fillStyle = css('--nodata'); ctx.fillRect(0, 0, W, H);
     const nx = Math.ceil(W / s), ny = Math.ceil(H / s), V = new Array(nx * ny), S = new Array(nx * ny), B = new Array(nx * ny), R = new Array(nx * ny);
-    if (mode === 'stack') {                            // shade the stacks' region from the stack runs themselves
-      const poly = stackPoly();
-      for (let a = 0; a < ny; a++) for (let b = 0; b < nx; b++) {
-        const x = b * s + s / 2, y = a * s + s / 2;
-        if (!inside(poly, x, y)) continue;
-        ctx.fillStyle = outcome(nearestStack(x, y).summary); ctx.fillRect(b * s, a * s, s, s);
-      }
-    } else for (let a = 0; a < ny; a++) for (let b = 0; b < nx; b++) {
+    for (let a = 0; a < ny; a++) for (let b = 0; b < nx; b++) {
       const x = b * s + s / 2, y = a * s + s / 2, k = a * nx + b;
       const C = (x < pad.l || x > xG(GMAX) || y > H - pad.b || y < pad.t) ? null : corners(Ty(y), Gx(x));
       if (!C) { V[k] = null; continue; }
       V[k] = 100 * gridAt('liquid', 0, 0, C); S[k] = gridAt('spell', 0, 0, C); B[k] = gridAt('tmax', 0, 0, C) >= BOIL;
       R[k] = gridAt('hot', 0, 0, C);
     }
-    if (mode === 'slab') for (let a = 0; a < ny; a++) for (let b = 0; b < nx; b++) {
+    for (let a = 0; a < ny; a++) for (let b = 0; b < nx; b++) {
       const k = a * nx + b, v = V[k]; if (v == null) continue;
       ctx.fillStyle = B[k] ? PAL.boil[Math.floor((a + b) / 2) % 2] : `rgb(${shade(v, R[k])})`;
       ctx.fillRect(b * s, a * s, s, s);
+    }
+    if (mode === 'stack') {                            // slabs faded behind; the stacks' region from their own runs
+      ctx.globalAlpha = 0.72; ctx.fillStyle = css('--bg'); ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1;
+      const poly = stackPoly(), P = panelsNow().filter(p => p.N >= 2).map(p => [xG(p.G), yT(p.tau), p.summary]);
+      for (let a = 0; a < ny; a++) for (let b = 0; b < nx; b++) {
+        const x = b * s + s / 2, y = a * s + s / 2;
+        if (!inside(poly, x, y)) continue;
+        const near = P.map(([px, py, sm]) => [(px - x) ** 2 + (py - y) ** 2 + 1, sm])   // 8 nearest stacks,
+          .sort((u, w) => u[0] - w[0]).slice(0, 8);                                      // weighted 1/distance
+        let wt = 0, liq = 0, hot = 0, boil = 0;
+        for (const [d, sm] of near) { const w = 1 / Math.sqrt(d); wt += w; liq += w * sm.liquid_time; hot += w * sm.hot_time; boil += w * sm.boils; }
+        ctx.fillStyle = boil / wt > 0.5 ? PAL.boil[1] : `rgb(${shade(100 * liq / wt, hot / wt)})`;
+        ctx.fillRect(b * s, a * s, s, s);
+      }
     }
     const rc = $('ramp'); const st = [0, 10, 50, 100].map(v => `rgb(${rampColor(v)}) ${v}%`);
     rc.style.background = `linear-gradient(90deg, ${st.join(',')})`;
