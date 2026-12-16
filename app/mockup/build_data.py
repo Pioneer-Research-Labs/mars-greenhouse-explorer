@@ -35,7 +35,7 @@ PRE = ROOT / 'precompute'
 sys.path.insert(0, str(ROOT / 'model' / 'code'))
 sys.path.insert(0, str(PRE))
 import run_grid as RG                                       # noqa: E402
-from earth_bins import earth_bin, BINS                      # noqa: E402
+from earth_bins import earth_bin, BINS, WHERE, CLIMATE      # noqa: E402
 from greenhouse_model import SOL_PER_MARS_YEAR as Y         # noqa: E402
 from ml_brine import f_eq                                   # noqa: E402
 
@@ -72,13 +72,20 @@ def liquid_spell(z):
     return best
 
 
+def months(z):
+    """Warmest and coldest 'month' of year 3 (twelfths of the Mars year), mean pond temperature, C."""
+    m = [float(c.mean()) for c in np.array_split(z['sol_mean'][Y3], 12)]
+    return max(m), min(m)
+
+
 def summary(z):
     mean, mx = float(z['sol_mean'][Y3].mean()), float(z['sol_max'][Y3].max())
-    lt, tmax, sp = liquid_time(z), float(z['sol_max'].max()), liquid_spell(z)
+    lt, tmax, sp, ht = liquid_time(z), float(z['sol_max'].max()), liquid_spell(z), hot_time(z)
+    warm, cold = months(z)
     return dict(mean=round(mean, 1), min=round(float(z['sol_min'][Y3].min()), 1), max=round(mx, 1),
                 tmax=round(tmax, 1), boils=tmax >= BOIL, liquid_time=round(lt, 3), spell=sp,
-                hot_time=round(hot_time(z), 3),
-                bin=earth_bin(mean, mx, lt, sp), clipped=bool(z['trace_clipped']) if 'trace_clipped' in z else False)
+                hot_time=round(ht, 3), warm=round(warm, 1), cold=round(cold, 1),
+                bin=earth_bin(mean, warm, cold, mx, lt, ht), clipped=bool(z['trace_clipped']) if 'trace_clipped' in z else False)
 
 
 def binned(z):
@@ -104,7 +111,7 @@ def run(path):
 # ---- slab grid ----------------------------------------------------------------------
 taus = [float(t) for t in np.sort(RG.SLAB_TAU)]
 rs = [float(r) for r in np.sort(RG.SLAB_R)]
-FIELDS = ('liquid', 'spell', 'hot', 'mean', 'min', 'max', 'tmax')
+FIELDS = ('liquid', 'spell', 'hot', 'mean', 'min', 'max', 'tmax', 'warm', 'cold')
 grid = dict(tau=taus, r=rs, **{f: {} for f in FIELDS})
 NB = None
 for eps in (0.9, 0.1):
@@ -128,7 +135,7 @@ for eps in (0.9, 0.1):
             traces.append(to_i16(b))
             rows['liquid'].append(s['liquid_time'])
             rows['hot'].append(s['hot_time'])
-            for k in ('spell', 'mean', 'min', 'max', 'tmax'):
+            for k in ('spell', 'mean', 'min', 'max', 'tmax', 'warm', 'cold'):
                 rows[k].append(s[k])
         for k in FIELDS:
             F[k].append(rows[k])
@@ -160,7 +167,6 @@ SWEEPS = [                                  # presets agreed with Devon, 2026-12
 ]
 FIXED = [
     ('fur', 'Polar bear fur, 45 mm', 'biological', 'runs_presets/fur_best.npz', 'Best case, Leroy et al. 2024'),
-    ('pe1', 'Polyethylene film', 'abiological', 'runs_presets/glazing_pe1.npz', '0.15 mm'),
     ('open', 'No cover', 'reference', 'runs_presets/open_pond.npz', 'Uncovered brine pond; dries from the top'),
 ]
 
@@ -223,7 +229,7 @@ def fixed_steps(files):
 
 # glass (round 12, W28): 1-6 panes of 3 mm low-iron glass, 6.35 mm gaps (products.GLAZING)
 materials.append(dict(id='glass', label='Glass', group='abiological', unit='panes', coat=False, L0=2,
-                      source='3 mm panes, 6.35 mm gaps', thick=fixed_steps({n: f'glazing_glass{n}.npz' for n in range(1, 7)})))
+                      source='3 mm panes, 6.35 mm gaps', thick=fixed_steps({n: f'glazing_glass{n}.npz' for n in range(1, 13)})))
 for mid, label, group, T1, N0, src in STACKS:
     materials.append(dict(id=mid, label=label, group=group, source=src, stack=dict(T1=T1), L0=N0))
 for mid, label, group, path, src in FIXED:
@@ -238,10 +244,11 @@ for mid, label, group, path, src in FIXED:
 # 5 % of year 3 above 45 C; of the rest, most liquid water, near-ties (within 1 %) to the
 # cooler one (lower year-3 maximum). If no setting has any liquid water, keep the current
 # default (Pioneer's measured 10 mm, one rhubarb bract). Markers must not overlap: biological
-# presets are placed first; another preset that would land within MIN_SEP of a placed marker
-# moves to its next-best setting. Map axes as the page.
+# presets are placed first, then the presets with the fewest good options; one that would land
+# within MIN_SEP of a placed marker moves to its next-best setting. Map axes as the page.
+# W37: near-ties go to the least cover; heat limit relaxed to 10 % if nothing reaches 25 % liquid.
 MAP_GMIN, MAP_GMAX = 0.1, 30.0
-MIN_SEP = 0.03                                                      # in axis fractions (markers ~11 px)
+MIN_SEP = 0.03                                                      # in axis fractions (markers 11 px; ~14 px between centres)
 TOO_WARM = 0.05                                                     # share of year 3 above 45 C
 
 
@@ -261,21 +268,42 @@ def options(m, eps):
 
 
 def ranked(m, eps):
+    """Best first (W37): settings that never boil and spend at most 5 % of year 3 above 45 C
+    (10 % if nothing then reaches 25 % liquid); of those within 5 points of the most liquid
+    water, the least cover (fewest layers, thinnest, so most light); then the rest."""
     opts = options(m, eps)
-    ok = [o for o in opts if not o[3]['boils'] and o[3]['hot_time'] <= TOO_WARM]
-    if not any(o[3]['liquid_time'] > 0 for o in ok):                 # nothing liquid: keep the default
+    for limit in (TOO_WARM, 2 * TOO_WARM):
+        ok = [o for o in opts if not o[3]['boils'] and o[3]['hot_time'] <= limit]
+        if max((o[3]['liquid_time'] for o in ok), default=0) >= 0.25:
+            break
+    best = max((o[3]['liquid_time'] for o in ok), default=0)
+    if best <= 0:                                                    # nothing liquid: keep the default
         keep = [o for o in opts if o[0] == m['L0']] or opts[:1]
         return keep + [o for o in opts if o not in keep]
-    ok.sort(key=lambda o: (-round(o[3]['liquid_time'], 2), o[3]['max']))
-    return ok + sorted((o for o in opts if o not in ok), key=lambda o: o[3]['hot_time'])
+    good = sorted((o for o in ok if o[3]['liquid_time'] >= best - 0.05), key=lambda o: o[0])
+    rest = sorted((o for o in ok if o not in good), key=lambda o: -o[3]['liquid_time'])
+    return good + rest + sorted((o for o in opts if o not in ok), key=lambda o: o[3]['hot_time'])
 
 
 steppers = [m for m in materials if 'thick' in m or 'stack' in m]
 fixed_xy = [map_xy(m['tau'], m['G']) for m in materials if 'runs' in m and 'fixed' in m['runs']]
 for eps in ('0.9', '0.1'):
     placed = list(fixed_xy)
-    for m in sorted(steppers, key=lambda q: q['group'] != 'biological'):      # biological first
-        opts = ranked(m, eps)
+    if eps == '0.1':                                                # no low-e option: same as plain, placed first
+        for m in steppers:
+            if m.get('coat') is False:
+                m['L0e']['0.1'] = m['L0e']['0.9']
+                t = next(q for q in m['thick'] if q['L'] == m['L0e']['0.9'])
+                placed.append(map_xy(t['tau'], t['G']))
+    order = {m['id']: ranked(m, eps) for m in steppers}
+    usable = lambda o: not o[3]['boils'] and o[3]['hot_time'] <= 2 * TOO_WARM
+    n_good = {k: sum(1 for o in v if usable(o) and o[3]['liquid_time'] >= v[0][3]['liquid_time'] - 0.05)
+              for k, v in order.items()}
+    n_use = {k: sum(1 for o in v if o[3]['liquid_time'] > 0 and not o[3]['boils'] and o[3]['hot_time'] <= 2 * TOO_WARM)
+             for k, v in order.items()}
+    todo = [m for m in steppers if not (eps == '0.1' and m.get('coat') is False)]
+    for m in sorted(todo, key=lambda q: (q['group'] != 'biological', n_good[q['id']], n_use[q['id']])):
+        opts = order[m['id']]                                                              # most constrained
         for v, tau, G, s in opts:
             if all(np.hypot(map_xy(tau, G)[0] - a, tau - b) >= MIN_SEP for a, b in placed):
                 break
@@ -298,7 +326,10 @@ photos = {}
 for b, pid in PICKS.items():
     if SRC_IMG:
         shutil.copy(SRC_IMG / f'{pid}.jpg', OUT / 'img' / f'bin{b:02d}.jpg')
-    photos[str(b)] = dict(img=f'img/bin{b:02d}.jpg', label=BINS[b], pending=False, **CREDITS[pid])
+    c = CLIMATE.get(b)
+    photos[str(b)] = dict(img=f'img/bin{b:02d}.jpg', label=BINS[b], pending=False, where=WHERE[b],
+                          climate=(dict(mean=c[0], warm=c[1], cold=c[2], station=c[3], source=c[4]) if c else None),
+                          **CREDITS[pid])
 
 (OUT / 'data.json').write_text(json.dumps(dict(
     grid=grid, panels=panels, materials=materials, photos=photos, sols_per_year=Y, bin_sols=BIN,

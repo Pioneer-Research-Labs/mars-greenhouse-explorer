@@ -63,7 +63,8 @@ h2 { font: 700 1.3rem/1.2 var(--f-display); color: var(--fg); margin: 0 0 10px; 
 .pending { position: absolute; top: 8px; left: 8px; background: rgba(0,0,0,.6); color: #fff; font: 0.72rem var(--f-mono); padding: 2px 7px; border-radius: 3px; }
 .feels { font: 600 1.35rem/1.2 var(--f-display); margin: 0; text-wrap: balance; }
 .credit { font: 0.74rem var(--f-mono); color: var(--muted); margin: 0; }
-.credit a { color: var(--accent); }
+.credit a, .clim a { color: var(--accent); }
+.clim { margin: 0; font-size: 0.9rem; color: var(--muted); }
 .sel { font-weight: 600; margin: 0; }
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 10px; border-top: 1px solid var(--rule); padding-top: 10px; }
 @media (max-width: 480px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -133,13 +134,14 @@ h2 { font: 700 1.3rem/1.2 var(--f-display); color: var(--fg); margin: 0 0 10px; 
       <h2>Similar Earth Environment</h2>
       <div class="photo"><img id="photo" alt=""><span class="pending" id="pending" hidden>Photo being replaced</span></div>
       <p class="feels" id="feels"></p>
+      <p class="clim" id="clim" hidden></p>
       <p class="credit" id="credit"></p>
     </div>
   </section>
 
   <section class="notes">
     <h2>About this figure</h2>
-    <p>Each point on the map is a greenhouse cover over a pond of salty water (brine) mixed with soil, at 40°N on Mars. Light through (τ): the share of sunlight the cover lets straight through. Heat loss (G): how much heat leaks out through the cover, per square metre and per degree of temperature difference (W/m²K). Similar Earth environment: a photo of a place on Earth with roughly the same temperatures and amount of liquid water.</p>
+    <p>Each point on the map is a greenhouse cover over a pond of salty water (brine) mixed with soil, at 40°N on Mars. Light through (τ): the share of sunlight the cover lets straight through. Heat loss (G): how much heat leaks out through the cover, per square metre and per degree of temperature difference (W/m²K). Similar Earth environment: the place whose climate (average, warmest and coldest month, from weather-station records) is closest to the pond's over the third year; a hot spring if the pond spends more than 5 % of the year above 45 °C.</p>
     <p>Shading: the share of the third Mars year that the top of the pond is at least half liquid (−3.4 °C or warmer for this brine). The longest liquid spell (sols in a row with liquid water, night included) is in the stats under the chart. Red: the pond spends part of the year above 45 °C, too warm for photosynthesis; the redder, the more of the year (full red at 30 %). Striped: the pond reaches 100 °C at some point, where it would boil and the model no longer applies.</p>
     <p>Solid slab: click anywhere. The values come from the four nearest model runs; where we checked, they were within about 1 °C of a direct run. Each preset starts at a recommended setting, with and without low-e: the one with the most liquid water among those that never boil and spend no more than 5 % of the year above 45 °C. Each marker is coloured by its own result. Aerogels, sheet stacks, glass and rhubarb move along their own line, and every tick on it is a separate run. A stack of sheets holds heat differently from a solid slab with the same τ and G, so a stack's marker can differ from the shading around it. Sheet-stack mode shades the region our 672 stacks cover from their own runs (blended between neighbouring stacks), with the solid-slab map faded behind it; click inside it to pick the nearest stack, or use the slider for how much light each sheet lets through. The Fresnel limit is the most a clear, uncoated sheet can pass (reflection at its two surfaces); clearer sheets need an anti-reflection coating. Glass and film have no low-e option.</p>
     <p>Model: a 1-D heat model of the cover, the pond and ice-rich ground to 45 m depth, run for four Mars years in 2-minute steps. Sunlight, air temperature and sky infrared come from the Mars Climate Database v6.2 (climatology scenario), one repeating climate year. It leaves out walls and edges, plants, and dust or frost on the cover, and treats sunlight as one broad band. The low-e coating's optics are assumed.</p>
@@ -374,13 +376,14 @@ h2 { font: 700 1.3rem/1.2 var(--f-display); color: var(--fg); margin: 0 0 10px; 
   });
 
   // ---- the selected cover: label, summary, trace ----
-  function earthBin(mean, tmax, liq, spell) {         // precompute/earth_bins.py
-    for (const [lim, b] of [[100, 15], [85, 14], [70, 13], [55, 12], [45, 11]]) if (tmax >= lim) return b;
-    if (tmax < -1.7) return mean < -50 ? 1 : (mean < -30 ? 2 : 3);
-    if (mean >= 15) return 10;
-    if (spell < 100) return liq < 0.45 && (liq < 0.25 || spell < 30) ? 4 : 5;
-    for (const [lim, b] of [[0.25, 4], [0.45, 5], [0.60, 6], [0.75, 7], [0.90, 8]]) if (liq < lim) return b;
-    return 9;
+  function earthBin(mean, warm, cold, tmax, liq, hot) {   // precompute/earth_bins.py: nearest climate
+    if (tmax >= 100) return 15;
+    if (hot > 0.05) return tmax >= 85 ? 14 : tmax >= 70 ? 13 : tmax >= 55 ? 12 : 11;
+    const C = b => D.photos[b].climate;
+    if (tmax < -1.7) return [1, 2, 3].reduce((a, b) => (Math.abs(C(b).mean - mean) < Math.abs(C(a).mean - mean) ? b : a));
+    if (liq < 0.10) return 4;
+    const d = b => Math.hypot(C(b).mean - mean, Math.hypot(C(b).warm - warm, C(b).cold - cold) / Math.SQRT2);
+    return [5, 6, 7, 8, 9, 10].reduce((a, b) => (d(b) < d(a) ? b : a));
   }
   async function current() {
     if (sel.kind === 'mat') {
@@ -400,8 +403,8 @@ h2 { font: 700 1.3rem/1.2 var(--f-display); color: var(--fg); margin: 0 0 10px; 
     const rows = C.ij.map(([a, b]) => rowOf(A, D.grid.cell[a][b]));
     const S = ['mean', 'min', 'max'].reduce((o, k) => { o[k] = rows[0][k].map((_, n) => rows.reduce((t, r, q) => t + C.w[q] * r[k][n], 0)); return o; }, {});
     const g = k => gridAt(k, 0, 0, C);
-    const s = { mean: g('mean'), min: g('min'), max: g('max'), tmax: g('tmax'), liquid_time: g('liquid'), spell: Math.round(g('spell')), hot_time: g('hot') };
-    s.boils = s.tmax >= BOIL; s.bin = earthBin(s.mean, s.max, s.liquid_time, s.spell);
+    const s = { mean: g('mean'), min: g('min'), max: g('max'), tmax: g('tmax'), liquid_time: g('liquid'), spell: Math.round(g('spell')), hot_time: g('hot'), warm: g('warm'), cold: g('cold') };
+    s.boils = s.tmax >= BOIL; s.bin = earthBin(s.mean, s.warm, s.cold, s.max, s.liquid_time, s.hot_time);
     return { label: `Your cover: ${Math.round(sel.tau * 100)} % light, ${sel.G < 1 ? sel.G.toFixed(2) : sel.G.toFixed(1)} W/m²K${lowe ? ', low-e' : ', plain'}`, s, S };
   }
 
@@ -452,7 +455,11 @@ h2 { font: 700 1.3rem/1.2 var(--f-display); color: var(--fg); margin: 0 0 10px; 
     const s = c.s, ph = D.photos[String(s.bin)];
     $('photo').src = ph.img; $('photo').alt = ph.place;
     $('pending').hidden = !ph.pending;
-    $('feels').textContent = ph.place;
+    $('feels').textContent = ph.where;
+    const cl = ph.climate, t = v => `${v > 0 ? '+' : ''}${Math.round(v)} °C`;
+    $('clim').hidden = !cl;
+    if (cl) $('clim').innerHTML = `Climate there (<a href="${cl.source}" target="_blank" rel="noopener">${cl.station.replace(' (check)', '')}</a>): average ${t(cl.mean)}`
+      + (cl.warm == null ? '.' : `, warmest month ${t(cl.warm)}, coldest month ${t(cl.cold)}.`);
     $('credit').innerHTML = `Photo: <a href="${ph.page}" target="_blank" rel="noopener">${ph.author}</a>, ${ph.licence}, via Wikimedia Commons`;
     $('sel').textContent = c.label;
     const f = v => `${v > 0 ? '+' : ''}${v.toFixed(0)} °C`;
@@ -460,17 +467,17 @@ h2 { font: 700 1.3rem/1.2 var(--f-display); color: var(--fg); margin: 0 0 10px; 
       ['Liquid water', `${Math.round(s.liquid_time * 100)}% of year`], ['Longest liquid spell', `${s.spell} sols`]]
       .map(([k, v]) => `<div class="stat"><div class="v">${v}</div><div class="k">${k}</div></div>`).join('');
     const w = $('warn');
-    if (s.boils) { w.hidden = false; w.textContent = 'The pond reaches 100 °C, where it would boil and the cover would have to hold pressure like a vessel. The model is not valid there. Shown as computed.'; }
+    if (s.boils) { w.hidden = false; w.textContent = 'The pond reaches 100 °C, where it would boil, so the model is no longer valid. The temperatures shown are computed but not accurate.'; }
     else if (c.m && c.m.id === 'open') { w.hidden = false; w.textContent = 'With no cover the pond never thaws and dries from the top, about 1.5 cm in four years.'; }
     else w.hidden = true;
   }
 
   function buildPicker() {
     const P = $('picker'); P.innerHTML = '';
-    for (const [grp, name] of [['biological', 'Biological'], ['abiological', 'Abiological'], ['stack', 'Sheet stacks'], ['reference', 'Reference']]) {
+    for (const [grp, name] of [['biological', 'Biological'], ['abiological', 'Abiological'], ['reference', 'Reference']]) {
       const row = document.createElement('div'); row.className = 'group';
       row.innerHTML = `<b>${name}</b>`;
-      for (const m of D.materials.filter(q => (q.stack ? 'stack' : q.group) === grp)) {
+      for (const m of D.materials.filter(q => q.group === grp)) {
         const b = document.createElement('button'); b.className = 'chip'; b.type = 'button';
         b.textContent = m.label; b.setAttribute('aria-pressed', sel.kind === 'mat' && m.id === sel.id);
         b.addEventListener('click', () => { if (mode === 'stack') setMode('slab', false); select({ kind: 'mat', id: m.id, L: rec(m) }); });

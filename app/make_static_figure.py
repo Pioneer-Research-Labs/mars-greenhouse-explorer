@@ -28,11 +28,11 @@ INK, MUTED, BG = '#1f2328', '#5b636b', '#fbfaf7'
 RAMP = LinearSegmentedColormap.from_list('liquid', [(0, '#ece6d9'), (0.10, '#d6e3b8'), (0.50, '#8dbb72'),
                                                     (1, '#2f6f4f')])
 LABELS = {  # preset id -> offset of its label in points; text and position from data.json
-    'silica_aerogel': (10, 8), 'pioneer_cellulose_aerogel': (10, 6), 'silanized_cellulose_aerogel': (10, 4),
-    'ca_sheets': (10, -12), 'fur': (10, 2), 'rhubarb': (-9, -13), 'glass': (10, 6), 'pe1': (-9, 0),
+    'silica_aerogel': (12, 8), 'pioneer_cellulose_aerogel': (10, 6), 'silanized_cellulose_aerogel': (10, 4),
+    'ca_sheets': (10, 9), 'fur': (10, 2), 'rhubarb': (-9, -13), 'glass': (10, -11),
     'open': (-9, 0),
 }
-NAMES = {'pe1': 'Plastic film', 'open': 'No cover', 'fur': 'Polar bear fur'}
+NAMES = {'open': 'No cover', 'fur': 'Polar bear fur'}
 
 
 def grid_field(key):
@@ -151,9 +151,7 @@ def draw_map(fig, ax, ring=None):
     if ring:
         t, g = preset_points()[ring][:2]
         ax.scatter([g], [t], s=330, facecolors='none', edgecolors=INK, linewidths=1.8, zorder=7)
-        for a in ax.texts:                                     # keep the ringed preset's label clear of the ring
-            if a.get_text() == preset_points()[ring][3]:
-                a.xyann = (15, 12)
+
 
 
 def show_series():

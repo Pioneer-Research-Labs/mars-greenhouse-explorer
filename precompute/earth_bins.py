@@ -1,48 +1,70 @@
 """
-Earth look-alike bins for the webapp photo (notes/DECISIONS.md W13, W20, W27).
+Earth look-alike places for the webapp photo (notes/DECISIONS.md W13, W20, W27, W37).
 
-Purpose: vibes. Each cover gets one of 15 bins from its year-3 pond temperatures
-and liquid water, ordered from lifeless and frozen, through increasingly wet and
-green, to too hot. Hot bins go first (keyed by the year-3 maximum), then the
-never-thawing ponds (keyed by the year-3 mean), then everything else by the share
-of year 3 the pond is liquid (W21) and the longest liquid spell: without a 100-day
-spell a cover gets at most the sparse bin 5. Bins 4-9 were keyed on NPP until
-2026-12-14 (earth_bins_npp.py), then on liquid alone (earth_bins_round10.py).
-Thresholds ASSUMED; same photos.
+Purpose: show a place on Earth with a roughly similar climate to the pond. Round 16 (W37,
+Devon 2026-12-16: "find places with roughly similar climates"): match on climate, not liquid
+share alone. The pond's year-3 temperatures are summarised like a climate record: annual mean,
+mean of the warmest and of the coldest "month" (twelfths of the Mars year).
+
+  1. boils (year-3 maximum 100 C or more)            -> Dallol (15)
+  2. more than 5 % of year 3 above 45 C               -> hot springs by maximum (11-14);
+                                                         these match the water, not the air
+  3. never thaws (maximum below first ice, -1.7 C)    -> the Antarctic site with the nearest
+                                                         annual mean (1-3)
+  4. thaws, but liquid less than 10 % of year 3       -> Miers Valley (4)
+  5. otherwise                                        -> the nearest climate among 5-10:
+     distance = sqrt(d_mean^2 + (d_warmest^2 + d_coldest^2) / 2)
+
+Station normals (daily mean air temperature) from Wikipedia climate tables, read 2026-12-16;
+primary sources are cited on those pages. Earlier rules: earth_bins_npp.py (NPP),
+earth_bins_round10.py and earth_bins_round13.py (liquid share and spell). Same photos.
 """
-BINS = {
-    1: 'Never thaws, mean below -50 C',
-    2: 'Never thaws, mean -50 to -30 C',
-    3: 'Never thaws, mean -30 to -11 C',
-    4: 'Brief thaw: liquid under 25 % of the year, or no 100-day spell',
-    5: 'Liquid 25-45 % of the year, or no 100-day spell',
-    6: 'Liquid 45-60 % of the year',
-    7: 'Liquid 60-75 % of the year',
-    8: 'Liquid 75-90 % of the year',
-    9: 'Liquid 90 % of the year or more',
-    10: 'Warm: mean 15 C or more, max below 45 C',
-    11: 'Hot: max 45-55 C',
-    12: 'Hot: max 55-70 C',
-    13: 'Very hot: max 70-85 C',
-    14: 'Very hot: max 85-100 C',
-    15: 'Above 100 C (model not valid)',
+import math
+
+WHERE = {
+    1: 'Dome C, East Antarctic Plateau, Antarctica',
+    2: 'Upper Wright Valley, McMurdo Dry Valleys, Antarctica',
+    3: 'Lake Bonney, Taylor Valley, Antarctica',
+    4: 'Miers Valley, McMurdo Dry Valleys, Antarctica',
+    5: 'Ellesmere Island, Nunavut, Canada',
+    6: 'Yukon Delta, Alaska, USA',
+    7: 'Landmannalaugar, Iceland',
+    8: 'Algonquin Park, Ontario, Canada',
+    9: 'Sutschke-See, Brandenburg, Germany',
+    10: 'Tegallalang, Bali, Indonesia',
+    11: 'Ubari, Fezzan, Libya',
+    12: 'Biscuit Basin, Yellowstone, Wyoming, USA',
+    13: 'Grand Prismatic Spring, Yellowstone, Wyoming, USA',
+    14: 'Crested Pool, Yellowstone, Wyoming, USA',
+    15: 'Dallol, Afar, Ethiopia',
 }
+# bin -> (annual mean, warmest-month mean, coldest-month mean in C, station, source); None = not found
+CLIMATE = {
+    1: (-51.7, -30.4, -65.3, 'Concordia Station', 'https://en.wikipedia.org/wiki/Concordia_Station'),
+    2: (-19.7, 1.4, -38.0, 'Vanda Station, Wright Valley', 'https://en.wikipedia.org/wiki/Vanda_Station'),
+    3: (-17.3, None, None, 'Lake Bonney', 'https://en.wikipedia.org/wiki/McMurdo_Dry_Valleys'),
+    4: (-16.5, None, None, 'Dry Valleys valley floor', 'https://en.wikipedia.org/wiki/McMurdo_Dry_Valleys'),
+    5: (-18.1, 6.8, -36.8, 'Eureka, 1991-2020', 'https://en.wikipedia.org/wiki/Eureka,_Nunavut'),
+    6: (-0.3, 13.5, -13.9, 'Bethel, 1991-2020', 'https://en.wikipedia.org/wiki/Bethel,_Alaska'),
+    7: (-0.9, 7.3, -6.4, 'Hveravellir, central highlands, 1965-2004', 'https://en.wikipedia.org/wiki/Hveravellir'),
+    8: (4.0, 18.8, -13.2, 'Algonquin Park (Lake Traverse)', 'https://en.wikipedia.org/wiki/Algonquin_Provincial_Park'),
+    9: (10.0, 19.8, 0.8, 'Cottbus, 1991-2020 (check)', 'https://en.wikipedia.org/wiki/Cottbus'),
+    10: (27.5, 28.1, 26.2, 'Denpasar, 1991-2020 (check)', 'https://en.wikipedia.org/wiki/Denpasar'),
+}
+BINS = {b: WHERE[b] for b in WHERE}                     # label per bin (the place)
+FIRST_ICE = -1.7                                        # C, DMM brine
 
 
-def earth_bin(mean, t_max, liquid, spell):
-    """Bin number from year-3 mean and max pond temperature (C), the share of year 3
-    the pond is liquid (0-1) and the longest liquid spell (sols). Round 11 (W27): stricter
-    liquid cut-offs, and covers without a 100-day spell get at most the sparse bin 5."""
-    for lim, b in ((100, 15), (85, 14), (70, 13), (55, 12), (45, 11)):
-        if t_max >= lim:
-            return b
-    if t_max < -1.7:                                # never thaws (first ice of the brine)
-        return 1 if mean < -50 else (2 if mean < -30 else 3)
-    if mean >= 15:
-        return 10
-    if spell < 100:
-        return 4 if liquid < 0.45 and (liquid < 0.25 or spell < 30) else 5
-    for lim, b in ((0.25, 4), (0.45, 5), (0.60, 6), (0.75, 7), (0.90, 8)):
-        if liquid < lim:
-            return b
-    return 9
+def earth_bin(mean, warm, cold, t_max, liquid, hot):
+    """Bin from year-3 pond temperatures (C): annual mean, warmest- and coldest-month means,
+    maximum; share of year 3 liquid and above 45 C (0-1)."""
+    if t_max >= 100:
+        return 15
+    if hot > 0.05:
+        return 14 if t_max >= 85 else 13 if t_max >= 70 else 12 if t_max >= 55 else 11
+    if t_max < FIRST_ICE:
+        return min((1, 2, 3), key=lambda b: abs(CLIMATE[b][0] - mean))
+    if liquid < 0.10:
+        return 4
+    return min(range(5, 11), key=lambda b: math.sqrt((CLIMATE[b][0] - mean) ** 2 + ((CLIMATE[b][1] - warm) ** 2
+                                                                                     + (CLIMATE[b][2] - cold) ** 2) / 2))

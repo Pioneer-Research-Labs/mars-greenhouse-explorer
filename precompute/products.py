@@ -102,10 +102,10 @@ GLAZING = {
             dict(n_sheets=2, material='pe_film', sheet_thickness=0.00015, gap=0.050, t_ir=0.80)),
     'etfe1': ('Single ETFE film, 0.2 mm', dict(n_sheets=1, material='etfe_film', sheet_thickness=0.0002)),
 }
-# more panes (Devon 2026-12-14, W28): 3-6 panes of 3 mm glass, 6.35 mm gaps as glass2 (ASSUMED)
+# more panes (Devon 2026-12-14, W28; 7-12 added 2026-12-16, W37): 3-12 panes of 3 mm glass, 6.35 mm gaps as glass2 (ASSUMED)
 GLAZING.update({f'glass{n}': (f'{n} glass panes, 3 mm, 6.35 mm gaps',
                               dict(n_sheets=n, material='glass_lowiron', sheet_thickness=0.003, gap=0.00635))
-                for n in range(3, 7)})
+                for n in range(3, 13)})
 
 
 def build_glazing(name):

@@ -31,8 +31,14 @@ Clicking the map in slab mode interpolates between the four nearest model runs (
 log τ/G). Preset markers are coloured by their own run. A stack of sheets holds heat differently from
 a solid slab with the same τ and G, so in sheet-stack mode the region our 672 stacks cover is shaded
 from the stack runs themselves, and a click picks the nearest stack. Each preset starts at a
-recommended setting, one for plain covers and one for low-e: the most liquid water among settings
-that never boil and spend no more than 5 % of the year above 45 °C. On 20 check runs between grid points, the interpolated year-3 mean and maximum were within
+recommended setting, one for plain covers and one for low-e: among settings that never boil and
+spend no more than 5 % of the year above 45 °C, the least cover (fewest layers, thinnest) within
+5 points of the most liquid water.
+
+The "Similar Earth Environment" photo is the place whose climate is closest to the pond's in the
+third year: annual mean, warmest and coldest month (twelfths of the Mars year), compared with
+weather-station normals (`precompute/earth_bins.py`, sources listed there). Ponds that spend more
+than 5 % of the year above 45 °C get a hot-spring photo instead, matched on the water temperature. On 20 check runs between grid points, the interpolated year-3 mean and maximum were within
 0.7 °C of a direct run. Every preset, thickness, sheet count, bract and pane count shown is its own
 model run.
 
@@ -103,9 +109,9 @@ That runs a 30-sol test of 25 mm silica aerogel and writes `precompute/runs_test
 | `rhubarb:0.70:<bracts>` | Noble rhubarb bracts |
 | `fur:best`, `open_pond` | Polar bear fur; no cover |
 
-The full set behind the page is 2,267 runs (18.5 hours on 86 cores) plus 11 rhubarb and glass
+The full set behind the page is 2,267 runs (18.5 hours on 86 cores) plus 17 rhubarb and glass
 runs. The job lists are `precompute/jobs*.csv`; the presets are listed in `precompute/gate_v3.py`
-(`PRESETS`), plus `rhubarb:0.70:1` and `:3` to `:8` and `glazing:glass3` to `glass6`:
+(`PRESETS`), plus `rhubarb:0.70:1` and `:3` to `:8` and `glazing:glass3` to `glass12`:
 
 ```
 python run_grid.py run                                            # slab and panel grid -> runs/
