@@ -78,10 +78,12 @@ MEMO_MATERIALS = {
     'cellulose_aerogel': (0.020, 23.0),
     'topgal_slab': (0.026, 36.0),             # memo's slab fit of TopGal (product: see presets)
     'thermaglas_slab': (0.035, 17.0),         # memo's slab fit of Thermaglas
-    # Pioneer cellulose aerogel (Devon, 2026-12-11): sample about 10 mm thick, measured
-    # tau 0.68, G 1.62 W/m2K (tau/G 0.42) -> k = G L = 0.0162 W/m/K, alpha = -ln(0.68)/0.010
-    # = 38.6 /m. Normal-incidence tau and film-free G assumed (map convention).
-    'pioneer_cellulose_aerogel': (1.62*0.010, -np.log(0.68)/0.010),
+    # Pioneer cellulose aerogel (Devon, 2026-12-11; corrected 2026-12-17 after cleaning the
+    # transparency data): sample about 10 mm thick, measured tau 0.61, G 1.16 W/m2K
+    # (tau/G 0.52) -> k = G L = 0.0116 W/m/K, alpha = -ln(0.61)/0.010 = 49.4 /m. Was tau 0.68,
+    # G 1.62 (runs kept in runs_materials_pioneer_v1/). Normal-incidence tau and film-free G
+    # assumed (map convention).
+    'pioneer_cellulose_aerogel': (1.16*0.010, -np.log(0.61)/0.010),   # corrected 2026-12-17 (W38); was 0.68, 1.62
 }
 MAT_L_MM = (5, 10, 15, 20, 25, 30, 35, 40, 50, 60)
 # Polar bear fur, best case (Devon 2026-12-11; MSC-010 MATERIALS_SOURCES.md):

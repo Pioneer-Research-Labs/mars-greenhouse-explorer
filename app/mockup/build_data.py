@@ -162,7 +162,7 @@ write_b64('panels.txt', np.stack(ptr))
 SWEEPS = [                                  # presets agreed with Devon, 2026-12-14 (W22)
     ('silica_aerogel', 'Silica aerogel', 'abiological', 25, 'Memo 1.2 table; 25 mm as Wordsworth et al. 2019'),
     ('pioneer_cellulose_aerogel', 'Pioneer cellulose aerogel', 'biological', 10,
-     'Pioneer measurement, about 10 mm: 68 % light, 1.62 W/m²K'),
+     'Pioneer measurement, about 10 mm: 61 % light, 1.16 W/m²K'),
     ('silanized_cellulose_aerogel', 'Silanized cellulose aerogel', 'biological', 10, 'Memo 1.2 table'),
 ]
 FIXED = [
