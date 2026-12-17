@@ -26,7 +26,7 @@ EPS = '0.9'                                                         # plain cove
 GMIN, GMAX, GOFF = 0.1, 30.0, 44.0                                  # as the page; GOFF: "none" covers, just off the axis
 INK, MUTED, BG = '#1f2328', '#5b636b', '#fbfaf7'
 # one scale for both panels, as the page (W39): 0 frozen (blue) - 1 liquid all year (green) - 2 too hot (red)
-SCALE = LinearSegmentedColormap.from_list('condition', [(0, '#8fb0da'), (0.25, '#bfe0cc'), (0.5, '#3f8f4f'),
+SCALE = LinearSegmentedColormap.from_list('condition', [(0, '#e4ebf2'), (0.2, '#b4d9be'), (0.5, '#3f8f4f'),
                                                         (0.75, '#e0a83a'), (1, '#b23c22')])
 HOT_FULL = 0.20
 

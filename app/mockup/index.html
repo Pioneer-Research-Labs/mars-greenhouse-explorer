@@ -10,7 +10,7 @@
   --bg: #fbfaf7; --fg: #1f2328; --muted: #5b636b; --rule: #e2ded6; --accent: #2f6f4f; --panel: #f3f1ec;
   --nodata: #f6f3ee;
   --cold: #4a7fb5; --hot: #c0562b; --line: #1f2328; --boil: #cfc9be; --boil2: #b3ab9d;
-  --c0: #8fb0da; --c1: #bfe0cc; --c2: #3f8f4f; --c3: #e0a83a; --c4: #b23c22;
+  --c0: #e4ebf2; --c1: #b4d9be; --c2: #3f8f4f; --c3: #e0a83a; --c4: #b23c22;
   --f-display: "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
   --f-body: "IBM Plex Sans", system-ui, sans-serif; --f-mono: "IBM Plex Mono", ui-monospace, monospace;
 }
@@ -18,12 +18,12 @@
   --bg: #16181b; --fg: #e6e6e3; --muted: #a2a8ae; --rule: #2e3237; --accent: #7cc39b; --panel: #1d2024;
   --nodata: #1a1c1f;
   --cold: #8db4e2; --hot: #e59a76; --line: #e6e6e3; --boil: #3a3d40; --boil2: #4b4f53;
-  --c0: #2e5482; --c1: #3f6e62; --c2: #5fb36f; --c3: #e6b04a; --c4: #e0624a; color-scheme: dark; } }
+  --c0: #232931; --c1: #2e5a45; --c2: #5fb36f; --c3: #e6b04a; --c4: #e0624a; color-scheme: dark; } }
 :root[data-theme="dark"] {
   --bg: #16181b; --fg: #e6e6e3; --muted: #a2a8ae; --rule: #2e3237; --accent: #7cc39b; --panel: #1d2024;
   --nodata: #1a1c1f;
   --cold: #8db4e2; --hot: #e59a76; --line: #e6e6e3; --boil: #3a3d40; --boil2: #4b4f53;
-  --c0: #2e5482; --c1: #3f6e62; --c2: #5fb36f; --c3: #e6b04a; --c4: #e0624a; color-scheme: dark; }
+  --c0: #232931; --c1: #2e5a45; --c2: #5fb36f; --c3: #e6b04a; --c4: #e0624a; color-scheme: dark; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { background: var(--bg); color: var(--fg); font: 15px/1.5 var(--f-body); margin: 0; }
@@ -201,7 +201,7 @@ h2 { font: 700 1.3rem/1.2 var(--f-display); color: var(--fg); margin: 0 0 10px; 
   const hex = h => [1, 3, 5].map(k => parseInt(h.slice(k, k + 2), 16));
   // One scale for both figures (W39): 0 frozen all year (blue) -> 1 liquid all year (green) ->
   // 2 too hot (red, 20 %+ of year 3 above 45 °C). A cover's place = liquid share + hot share / 20 %.
-  const STOPS = [0, 0.5, 1, 1.5, 2];
+  const STOPS = [0, 0.4, 1, 1.5, 2];
   let PAL = null;                                    // colours read from CSS once per redraw
   function palette() {
     PAL = { c: ['--c0', '--c1', '--c2', '--c3', '--c4'].map(v => hex(css(v))), boil: [css('--boil'), css('--boil2')] };
