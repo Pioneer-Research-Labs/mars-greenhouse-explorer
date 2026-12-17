@@ -141,6 +141,7 @@ latitude. The model's raw runs are not in this repository (1.7 GB); `docs/data.j
 - Wordsworth, Kerber and Cockell 2019, Nature Astronomy 3, 898–903 (silica aerogel design).
 - Feng et al. 2023, Communications Biology 6, 706 (noble rhubarb bracts).
 - Leroy et al. 2024 (polar bear fur).
+- Abraham et al. 2023, Nature Energy 8, 381 (silanized cellulose aerogel).
 - Aerogel properties: values compiled in Pioneer Labs' Memo 1.2; Pioneer cellulose aerogel
   measured in our lab.
 - Photos: Wikimedia Commons, credited on the page (`app/mockup/photo_credits.json`).
