@@ -26,14 +26,15 @@ EPS = '0.9'                                                         # plain cove
 GMIN, GMAX, GOFF = 0.1, 30.0, 44.0                                  # as the page; GOFF: "none" covers, just off the axis
 INK, MUTED, BG = '#1f2328', '#5b636b', '#fbfaf7'
 # one scale for both panels, as the page (W39): 0 frozen (blue) - 1 liquid all year (green) - 2 too hot (red)
-SCALE = LinearSegmentedColormap.from_list('condition', [(0, '#e4ebf2'), (0.2, '#b4d9be'), (0.5, '#3f8f4f'),
+SCALE = LinearSegmentedColormap.from_list('condition', [(0, '#e4ebf2'), (0.2, '#b4d9be'), (0.5, '#55a065'),
                                                         (0.75, '#e0a83a'), (1, '#b23c22')])
 HOT_FULL = 0.20
+LIQ_FULL = 0.60                                                     # full green from 60 % of the year liquid (W40)
 
 
 def condition(liq, hot):
-    """0-2: liquid share (0-1) plus share of year 3 above 45 C over 20 % (capped at 1)."""
-    return np.clip(liq, 0, 1) + np.clip(np.asarray(hot) / HOT_FULL, 0, 1)
+    """0-2: liquid share over 60 % (capped at 1) plus share of year 3 above 45 C over 20 % (capped at 1)."""
+    return np.clip(np.asarray(liq) / LIQ_FULL, 0, 1) + np.clip(np.asarray(hot) / HOT_FULL, 0, 1)
 
 
 def temp_condition(T):
@@ -146,7 +147,7 @@ def draw_map(fig, ax, ring=None):
     for s in ('top', 'right'):
         ax.spines[s].set_visible(False)
     cb = fig.colorbar(im, ax=ax, fraction=0.04, pad=0.12, ticks=[0, 1, 2])
-    cb.ax.set_yticklabels(['frozen', 'liquid', 'too hot'], fontsize=11)
+    cb.ax.set_yticklabels(['frozen', 'mostly liquid', 'too hot'], fontsize=11)
     cb.outline.set_visible(False)
     from matplotlib.lines import Line2D
     from matplotlib.patches import Patch
@@ -177,7 +178,6 @@ def draw_temp(ax):
     band = SCALE(temp_condition(ys) / 2)[:, None, :]
     band[..., 3] = 0.34
     ax.imshow(band, extent=(0, n * step / Y, LO, HI), origin='lower', aspect='auto', zorder=0)
-    ax.axhline(D['boil'], color=INK, lw=0.8, ls=(0, (3, 3)), alpha=0.5)
     ax.fill_between(x, S['min'], S['max'], color=INK, alpha=0.18, lw=0, label='daily low to high')
     ax.plot(x, S['mean'], color=INK, lw=1.2, label='daily mean')
     for yr in range(1, 4):
@@ -186,7 +186,6 @@ def draw_temp(ax):
     kw = dict(ha='right', fontsize=9.5, color=INK, alpha=0.75, transform=ax.get_yaxis_transform())
     ax.text(0.99, -48, 'Mostly frozen', **kw)
     ax.text(0.99, 78, 'Too warm for photosynthesis', **kw)
-    ax.text(0.99, 103, 'Boiling', **kw)
     ax.set_xlim(0, n * step / Y)
     ax.set_ylim(LO, HI)
     ax.set_xticks([0.5, 1.5, 2.5, 3.5])

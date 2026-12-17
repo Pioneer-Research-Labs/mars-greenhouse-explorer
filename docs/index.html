@@ -15,7 +15,7 @@
   --bg: #fbfaf7; --fg: #1f2328; --muted: #5b636b; --rule: #e2ded6; --accent: #2f6f4f; --panel: #f3f1ec;
   --nodata: #f6f3ee;
   --cold: #4a7fb5; --hot: #c0562b; --line: #1f2328; --boil: #cfc9be; --boil2: #b3ab9d;
-  --c0: #e4ebf2; --c1: #b4d9be; --c2: #3f8f4f; --c3: #e0a83a; --c4: #b23c22;
+  --c0: #e4ebf2; --c1: #b4d9be; --c2: #55a065; --c3: #e0a83a; --c4: #b23c22;
   --f-display: "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
   --f-body: "IBM Plex Sans", system-ui, sans-serif; --f-mono: "IBM Plex Mono", ui-monospace, monospace;
 }
@@ -141,7 +141,7 @@ h2 { font: 700 1.3rem/1.2 var(--f-display); color: var(--fg); margin: 0 0 10px; 
   <section class="notes">
     <h2>About this figure</h2>
     <p>Each point on the map is a greenhouse cover over a pond of salty water (brine) mixed with soil, at 40°N on Mars. Light through (τ): the share of sunlight the cover lets straight through. Heat loss (G): how much heat leaks out through the cover, per square metre and per degree of temperature difference (W/m²K). Similar Earth environment: the place whose climate (average, warmest and coldest month, from weather-station records) is closest to the pond's over the third year; a hot spring if the pond spends more than 5 % of the year above 45 °C.</p>
-    <p>Shading: the share of the third Mars year that the top of the pond is at least half liquid (−3.4 °C or warmer for this brine). The longest liquid spell (sols in a row with liquid water, night included) is in the stats under the chart. Colour runs from blue (frozen all year) through green (liquid all year) to red (too warm for photosynthesis, above 45 °C for 20 % of the year or more); the temperature chart uses the same colours against temperature. Striped: the pond reaches 100 °C at some point, where it would boil and the model no longer applies.</p>
+    <p>Shading: the share of the third Mars year that the top of the pond is at least half liquid (−3.4 °C or warmer for this brine). The longest liquid spell (sols in a row with liquid water, night included) is in the stats under the chart. Colour runs from pale blue (frozen all year) through green (liquid for 60 % of the year or more) to red (too warm for photosynthesis, above 45 °C for 20 % of the year or more); the temperature chart uses the same colours against temperature. Striped: the pond reaches 100 °C at some point, where it would boil and the model no longer applies.</p>
     <p>Click anywhere on the map. The values come from the four nearest model runs; where we checked, they were within about 1 °C of a direct run. Each preset starts at a recommended setting, with and without low-e: among settings that never boil and spend no more than 5 % of the year above 45 °C, the least cover (fewest layers, thinnest) close to the most liquid water. Each marker is coloured by its own result. Aerogels, sheet stacks, glass and rhubarb move along their own line, and every tick on it is a separate run. A stack of sheets holds heat differently from a solid slab with the same τ and G, so a stack's marker can differ from the colour around it. With "Clear plastic sheets" on, the map shows the region our 672 sheet stacks cover, coloured from their own runs, with the slab map faded behind it; click inside it to pick the nearest stack, or use the slider for how much light each sheet lets through. The Fresnel limit is the most a clear, uncoated sheet can pass (reflection at its two surfaces); clearer sheets need an anti-reflection coating. Glass and rhubarb have no low-e option.</p>
     <p>Model: a 1-D heat model of the cover, the pond and ice-rich ground to 45 m depth, run for four Mars years in 2-minute steps. Sunlight, air temperature and sky infrared come from the Mars Climate Database v6.2 (climatology scenario), one repeating climate year. It leaves out walls and edges, plants, and dust or frost on the cover, and treats sunlight as one broad band. The low-e coating's optics are assumed.</p>
     <p>Materials: silica and silanized cellulose aerogel from published values compiled in Pioneer's Memo 1.2 (Wordsworth et al. 2019 used 25 mm of silica aerogel); Pioneer cellulose aerogel measured in our lab; polar bear fur after Leroy et al. 2024; noble rhubarb after Feng et al. 2023. Photos: Wikimedia Commons, credited under each photo.</p>
@@ -217,7 +217,8 @@ h2 { font: 700 1.3rem/1.2 var(--f-display); color: var(--fg); margin: 0 0 10px; 
     const k = Math.min(STOPS.length - 2, STOPS.findIndex((s, i) => v <= STOPS[i + 1])), f = (v - STOPS[k]) / (STOPS[k + 1] - STOPS[k]);
     return PAL.c[k].map((c, q) => Math.round(c + f * (PAL.c[k + 1][q] - c)));
   }
-  const condition = (liq, hot) => Math.min(1, Math.max(0, liq)) + Math.min(1, Math.max(0, hot) / HOT_FULL);
+  const LIQ_FULL = 0.6;                              // full green from 60 % of the year liquid (W40)
+  const condition = (liq, hot) => Math.min(1, Math.max(0, liq) / LIQ_FULL) + Math.min(1, Math.max(0, hot) / HOT_FULL);
   function shade(v, h) { return scaleColor(condition(v / 100, h)); }   // v: % of year liquid
   function tempCondition(T) {                        // the same scale against temperature (right chart)
     const P = [[-25, 0], [D.t_liquid, 0.5], [15, 1], [HOT, 1.5], [60, 2]];
@@ -321,7 +322,7 @@ h2 { font: 700 1.3rem/1.2 var(--f-display); color: var(--fg); margin: 0 0 10px; 
     for (const v of STOPS) el('stop', { offset: v / 2, 'stop-color': `rgb(${scaleColor(v)})` }, cg);
     el('rect', { x: bx, y: pad.t, width: 11, height: H - pad.t - pad.b, rx: 2, fill: 'url(#cbar)' }, svg);
     const cbl = { 'font-size': 11, fill: css('--muted'), 'font-family': css('--f-body'), 'text-anchor': 'middle' };
-    for (const [v, lab] of [[0, 'frozen'], [1, 'liquid'], [2, 'too hot']]) {
+    for (const [v, lab] of [[0, 'frozen'], [1, 'mostly liquid'], [2, 'too hot']]) {
       const yy = H - pad.b - v / 2 * (H - pad.t - pad.b), yc = Math.min(H - pad.b - 22, Math.max(pad.t + 22, yy));
       el('text', { ...cbl, x: bx + 21, y: yc, transform: `rotate(-90 ${bx + 21} ${yc})` }, svg).textContent = lab;
     }
@@ -426,7 +427,6 @@ h2 { font: 700 1.3rem/1.2 var(--f-display); color: var(--fg); margin: 0 0 10px; 
     for (let T = HI; T >= LO; T -= 5)                 // same scale as the map, against temperature
       el('stop', { offset: (y(T) - y(HI)) / (y(LO) - y(HI)), 'stop-color': `rgb(${scaleColor(tempCondition(T))})`, 'stop-opacity': 0.34 }, tg);
     el('rect', { x: p.l, y: y(HI), width: Wt - p.l - p.r, height: y(LO) - y(HI), fill: 'url(#tgrad)' }, svg);
-    el('line', { x1: p.l, x2: Wt - p.r, y1: y(BOIL), y2: y(BOIL), stroke: css('--fg'), 'stroke-width': 0.8, 'stroke-dasharray': '3 3', opacity: 0.5 }, svg);
     const ax = el('g', { fill: css('--muted'), 'font-size': 11, 'font-family': css('--f-mono') }, svg);
     for (const v of [-80, -40, 0, 40, 80]) {
       el('line', { x1: p.l, x2: Wt - p.r, y1: y(v), y2: y(v), stroke: css('--rule'), 'stroke-width': v === 0 ? 1.2 : 0.6 }, svg);
@@ -447,7 +447,6 @@ h2 { font: 700 1.3rem/1.2 var(--f-display); color: var(--fg); margin: 0 0 10px; 
     el('text', { x: p.l + 149, y: p.t + 16.5 }, key).textContent = 'daily mean';
     const band = { 'text-anchor': 'end', fill: css('--fg'), 'font-size': 12, opacity: 0.75 };
     el('text', { ...band, x: Wt - p.r - 4, y: y(-30) }, svg).textContent = 'Mostly frozen';
-    el('text', { ...band, x: Wt - p.r - 4, y: y(104) }, svg).textContent = 'Boiling';
     el('text', { ...band, x: Wt - p.r - 4, y: y(52) }, svg).textContent = 'Too warm for photosynthesis';
     let up = '', dn = '';
     for (let k = 0; k < n; k++) up += `${k ? 'L' : 'M'}${x(k).toFixed(1)},${y(S.max[k]).toFixed(1)}`;
