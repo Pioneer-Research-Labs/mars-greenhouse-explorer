@@ -25,11 +25,23 @@ SHOW = 'silica_aerogel'                                             # preset for
 EPS = '0.9'                                                         # plain covers (page default)
 GMIN, GMAX, GOFF = 0.1, 30.0, 44.0                                  # as the page; GOFF: "none" covers, just off the axis
 INK, MUTED, BG = '#1f2328', '#5b636b', '#fbfaf7'
-RAMP = LinearSegmentedColormap.from_list('liquid', [(0, '#ece6d9'), (0.10, '#d6e3b8'), (0.50, '#8dbb72'),
-                                                    (1, '#2f6f4f')])
+# one scale for both panels, as the page (W39): 0 frozen (blue) - 1 liquid all year (green) - 2 too hot (red)
+SCALE = LinearSegmentedColormap.from_list('condition', [(0, '#8fb0da'), (0.25, '#bfe0cc'), (0.5, '#3f8f4f'),
+                                                        (0.75, '#e0a83a'), (1, '#b23c22')])
+HOT_FULL = 0.20
+
+
+def condition(liq, hot):
+    """0-2: liquid share (0-1) plus share of year 3 above 45 C over 20 % (capped at 1)."""
+    return np.clip(liq, 0, 1) + np.clip(np.asarray(hot) / HOT_FULL, 0, 1)
+
+
+def temp_condition(T):
+    """The same scale against temperature (right panel), as the page."""
+    return np.interp(T, [-25, D['t_liquid'], 15, 45, 60], [0, 0.5, 1, 1.5, 2])
 LABELS = {  # preset id -> offset of its label in points; text and position from data.json
-    'silica_aerogel': (12, 8), 'pioneer_cellulose_aerogel': (10, 6), 'silanized_cellulose_aerogel': (10, 4),
-    'ca_sheets': (10, 9), 'fur': (10, 2), 'rhubarb': (-9, -13), 'glass': (10, -11),
+    'silica_aerogel': (12, 8), 'pioneer_cellulose_aerogel': (10, 0), 'silanized_cellulose_aerogel': (10, 4),
+    'ca_sheets': (10, 10), 'fur': (10, 2), 'rhubarb': (-9, 11), 'glass': (10, -11),
     'open': (-9, 0),
 }
 NAMES = {'open': 'No cover', 'fur': 'Polar bear fur'}
@@ -74,13 +86,10 @@ def preset_points():
 
 
 def outcome(s):
-    """A cover's own result in the map's colours: liquid green blended to red by time above 45 C."""
+    """A cover's own result on the map's scale."""
     if s['boils']:
         return '#b3ab9d'
-    g = np.array(RAMP(s['liquid_time'])[:3])
-    w = min(1.0, s['hot_time'] / 0.20)
-    r = np.array([0xef, 0xc3, 0xb0]) / 255 + w * (np.array([0xb2, 0x3c, 0x22]) - np.array([0xef, 0xc3, 0xb0])) / 255
-    return tuple(g + w * (r - g))
+    return SCALE(float(condition(s['liquid_time'], s['hot_time'])) / 2)[:3]
 
 
 def draw_map(fig, ax, ring=None):
@@ -92,13 +101,10 @@ def draw_map(fig, ax, ring=None):
     hot = interp(grid_field('hot'), tau, G)                        # share of year 3 above 45 C
 
     ax.set_facecolor('#f6f3ee')
-    im = ax.pcolormesh(G, tau, np.where(boil, np.nan, liq), cmap=RAMP, vmin=0, vmax=100, shading='auto',
-                       rasterized=True)                             # for the colour bar
-    w = np.clip(np.nan_to_num(hot) / 0.20, 0, 1)[..., None]         # red blends in with time above 45 C, as the page
-    r0, r1 = np.array([0xef, 0xc3, 0xb0]) / 255, np.array([0xb2, 0x3c, 0x22]) / 255
-    rgba = RAMP(np.nan_to_num(liq) / 100)
-    rgba[..., :3] = rgba[..., :3] + w * (r0 + w * (r1 - r0) - rgba[..., :3])
-    rgba[boil | ~np.isfinite(liq)] = 0
+    cond = np.where(boil | ~np.isfinite(liq), np.nan, condition(np.nan_to_num(liq) / 100, np.nan_to_num(hot)))
+    im = ax.pcolormesh(G, tau, cond, cmap=SCALE, vmin=0, vmax=2, shading='auto', rasterized=True)
+    rgba = SCALE(np.nan_to_num(cond) / 2)
+    rgba[~np.isfinite(cond)] = 0
     im.set_array(None)
     im.set_facecolor(rgba.reshape(-1, 4))
     ax.contourf(G, tau, np.where(boil & np.isfinite(liq), 1.0, np.nan), levels=[0.5, 1.5], colors='none',
@@ -139,13 +145,12 @@ def draw_map(fig, ax, ring=None):
                     ha=ha, va='top', fontsize=9.5, color=MUTED)
     for s in ('top', 'right'):
         ax.spines[s].set_visible(False)
-    cb = fig.colorbar(im, ax=ax, fraction=0.04, pad=0.12)
-    cb.set_label('Liquid water, % of the year', fontsize=13, fontweight='bold')
+    cb = fig.colorbar(im, ax=ax, fraction=0.04, pad=0.12, ticks=[0, 1, 2])
+    cb.ax.set_yticklabels(['frozen', 'liquid', 'too hot'], fontsize=11)
     cb.outline.set_visible(False)
     from matplotlib.lines import Line2D
     from matplotlib.patches import Patch
     handles = [Line2D([], [], ls='--', color=INK, label='100 days in a row with liquid water'),
-               Patch(facecolor='#d67a5c', lw=0, label='Redder: more of the year above 45 °C'),
                Patch(facecolor='#e2ddd3', edgecolor='#6b6459', hatch='////', lw=0, label='Pond reaches boiling')]
     ax.legend(handles=handles, loc='lower right', bbox_to_anchor=(0.97, 0.03), frameon=True, framealpha=0.85, facecolor=BG, edgecolor='none', fontsize=9.5)
     if ring:
@@ -168,23 +173,20 @@ def draw_temp(ax):
     x = np.arange(n) * step / Y                                     # Mars years
     LO, HI = -90, 110
     ax.set_facecolor(BG)
-    ax.axhspan(LO, -22, color='#4a7fb5', alpha=0.30, lw=0)
-    ax.axhspan(-22, D['t_liquid'], color='#4a7fb5', alpha=0.14, lw=0)
-    ys = np.linspace(35, HI, 200)                                    # hot band fades in from 35 C, as the page
-    alpha = np.interp(ys, [35, 45, 60, D['boil'], HI], [0, 0.14, 0.26, 0.38, 0.45])
-    band = np.zeros((len(ys), 1, 4))
-    band[..., :3] = np.array([0xc0, 0x56, 0x2b]) / 255
-    band[:, 0, 3] = alpha
-    ax.imshow(band, extent=(0, n * step / Y, 35, HI), origin='lower', aspect='auto', zorder=0)
+    ys = np.linspace(LO, HI, 400)                                    # the map's scale against temperature
+    band = SCALE(temp_condition(ys) / 2)[:, None, :]
+    band[..., 3] = 0.34
+    ax.imshow(band, extent=(0, n * step / Y, LO, HI), origin='lower', aspect='auto', zorder=0)
+    ax.axhline(D['boil'], color=INK, lw=0.8, ls=(0, (3, 3)), alpha=0.5)
     ax.fill_between(x, S['min'], S['max'], color=INK, alpha=0.18, lw=0, label='daily low to high')
     ax.plot(x, S['mean'], color=INK, lw=1.2, label='daily mean')
     for yr in range(1, 4):
         ax.axvline(yr, color='#e2ded6', lw=0.8, zorder=0)
     ax.axhline(0, color='#cfc9be', lw=1)
-    kw = dict(ha='right', fontsize=9.5, color='#4a7fb5', transform=ax.get_yaxis_transform())
+    kw = dict(ha='right', fontsize=9.5, color=INK, alpha=0.75, transform=ax.get_yaxis_transform())
     ax.text(0.99, -48, 'Mostly frozen', **kw)
-    ax.text(0.99, 78, 'Too warm for photosynthesis', **{**kw, 'color': '#c0562b'})
-    ax.text(0.99, 103, 'Boiling', **{**kw, 'color': '#c0562b'})
+    ax.text(0.99, 78, 'Too warm for photosynthesis', **kw)
+    ax.text(0.99, 103, 'Boiling', **kw)
     ax.set_xlim(0, n * step / Y)
     ax.set_ylim(LO, HI)
     ax.set_xticks([0.5, 1.5, 2.5, 3.5])

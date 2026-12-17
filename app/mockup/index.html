@@ -8,19 +8,22 @@
 /* Layout: map and Earth photo side by side (stacked on phones), temperature strip full width below, material picker under the map */
 :root {
   --bg: #fbfaf7; --fg: #1f2328; --muted: #5b636b; --rule: #e2ded6; --accent: #2f6f4f; --panel: #f3f1ec;
-  --ramp0: #ece6d9; --ramp1: #d6e3b8; --ramp2: #8dbb72; --ramp3: #2f6f4f; --nodata: #f6f3ee;
-  --cold: #4a7fb5; --hot: #c0562b; --line: #1f2328; --boil: #cfc9be; --boil2: #b3ab9d; --red0: #efc3b0; --red1: #b23c22;
+  --nodata: #f6f3ee;
+  --cold: #4a7fb5; --hot: #c0562b; --line: #1f2328; --boil: #cfc9be; --boil2: #b3ab9d;
+  --c0: #8fb0da; --c1: #bfe0cc; --c2: #3f8f4f; --c3: #e0a83a; --c4: #b23c22;
   --f-display: "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
   --f-body: "IBM Plex Sans", system-ui, sans-serif; --f-mono: "IBM Plex Mono", ui-monospace, monospace;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
   --bg: #16181b; --fg: #e6e6e3; --muted: #a2a8ae; --rule: #2e3237; --accent: #7cc39b; --panel: #1d2024;
-  --ramp0: #26292a; --ramp1: #33452c; --ramp2: #4f7d45; --ramp3: #8fd19e; --nodata: #1a1c1f;
-  --cold: #8db4e2; --hot: #e59a76; --line: #e6e6e3; --boil: #3a3d40; --boil2: #4b4f53; --red0: #5c3328; --red1: #e0775c; color-scheme: dark; } }
+  --nodata: #1a1c1f;
+  --cold: #8db4e2; --hot: #e59a76; --line: #e6e6e3; --boil: #3a3d40; --boil2: #4b4f53;
+  --c0: #2e5482; --c1: #3f6e62; --c2: #5fb36f; --c3: #e6b04a; --c4: #e0624a; color-scheme: dark; } }
 :root[data-theme="dark"] {
   --bg: #16181b; --fg: #e6e6e3; --muted: #a2a8ae; --rule: #2e3237; --accent: #7cc39b; --panel: #1d2024;
-  --ramp0: #26292a; --ramp1: #33452c; --ramp2: #4f7d45; --ramp3: #8fd19e; --nodata: #1a1c1f;
-  --cold: #8db4e2; --hot: #e59a76; --line: #e6e6e3; --boil: #3a3d40; --boil2: #4b4f53; --red0: #5c3328; --red1: #e0775c; color-scheme: dark; }
+  --nodata: #1a1c1f;
+  --cold: #8db4e2; --hot: #e59a76; --line: #e6e6e3; --boil: #3a3d40; --boil2: #4b4f53;
+  --c0: #2e5482; --c1: #3f6e62; --c2: #5fb36f; --c3: #e6b04a; --c4: #e0624a; color-scheme: dark; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { background: var(--bg); color: var(--fg); font: 15px/1.5 var(--f-body); margin: 0; }
@@ -41,7 +44,6 @@ h2 { font: 700 1.3rem/1.2 var(--f-display); color: var(--fg); margin: 0 0 10px; 
 .toggle { display: inline-flex; gap: 8px; align-items: center; cursor: pointer; }
 .toggle input { accent-color: var(--accent); width: 16px; height: 16px; }
 .legend { display: inline-flex; gap: 8px; align-items: center; color: var(--muted); font: 0.78rem var(--f-mono); }
-.legend .ramp { width: 120px; height: 8px; border-radius: 2px; }
 .key { display: inline-flex; gap: 12px; color: var(--muted); font-size: 0.82rem; }
 .key span { display: inline-flex; gap: 5px; align-items: center; }
 .picker { display: grid; gap: 10px; margin-top: 14px; }
@@ -83,7 +85,6 @@ h2 { font: 700 1.3rem/1.2 var(--f-display); color: var(--fg); margin: 0 0 10px; 
 .seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .swatch { width: 14px; height: 10px; border-radius: 2px; display: inline-block;
   background: repeating-linear-gradient(135deg, var(--boil) 0 3px, var(--boil2) 3px 6px); }
-.swatch.hot { width: 40px; background: linear-gradient(90deg, var(--ramp2), var(--red0), var(--red1)); }
 #map { cursor: crosshair; }
 </style>
 
@@ -97,10 +98,8 @@ h2 { font: 700 1.3rem/1.2 var(--f-display); color: var(--fg); margin: 0 0 10px; 
       <h2>Light through vs heat loss</h2>
       <div class="mapwrap" id="mapwrap"><canvas id="heat"></canvas><svg id="map" role="img" aria-label="Cover map: light through against heat lost, shaded by share of the year with liquid water. Click to pick a cover."></svg></div>
       <div class="maptools">
-        <span class="seg" role="group" aria-label="Cover type"><button type="button" id="m-slab" aria-pressed="true">Solid slab</button><button type="button" id="m-stack" aria-pressed="false">Sheet stack</button></span>
+        <label class="toggle"><input type="checkbox" id="stackmode"> Clear plastic sheets</label>
         <label class="toggle"><input type="checkbox" id="lowe"> Low-e coating</label>
-        <span class="legend">liquid water: 0% <span class="ramp" id="ramp"></span> all year</span>
-        <span class="legend"><span class="swatch hot"></span> redder: more of the year above 45 °C</span>
         <span class="legend"><span class="swatch"></span> boils</span>
         <span class="key"><span><svg width="12" height="12"><circle cx="6" cy="6" r="4.5" fill="none" stroke="var(--fg)" stroke-width="1.6"/></svg>biological</span><span><svg width="12" height="12"><rect x="2" y="2" width="8" height="8" fill="none" stroke="var(--fg)" stroke-width="1.6"/></svg>abiological</span></span>
       </div>
@@ -136,8 +135,8 @@ h2 { font: 700 1.3rem/1.2 var(--f-display); color: var(--fg); margin: 0 0 10px; 
   <section class="notes">
     <h2>About this figure</h2>
     <p>Each point on the map is a greenhouse cover over a pond of salty water (brine) mixed with soil, at 40°N on Mars. Light through (τ): the share of sunlight the cover lets straight through. Heat loss (G): how much heat leaks out through the cover, per square metre and per degree of temperature difference (W/m²K). Similar Earth environment: the place whose climate (average, warmest and coldest month, from weather-station records) is closest to the pond's over the third year; a hot spring if the pond spends more than 5 % of the year above 45 °C.</p>
-    <p>Shading: the share of the third Mars year that the top of the pond is at least half liquid (−3.4 °C or warmer for this brine). The longest liquid spell (sols in a row with liquid water, night included) is in the stats under the chart. Red: the pond spends part of the year above 45 °C, too warm for photosynthesis; the redder, the more of the year (full red at 30 %). Striped: the pond reaches 100 °C at some point, where it would boil and the model no longer applies.</p>
-    <p>Solid slab: click anywhere. The values come from the four nearest model runs; where we checked, they were within about 1 °C of a direct run. Each preset starts at a recommended setting, with and without low-e: the one with the most liquid water among those that never boil and spend no more than 5 % of the year above 45 °C. Each marker is coloured by its own result. Aerogels, sheet stacks, glass and rhubarb move along their own line, and every tick on it is a separate run. A stack of sheets holds heat differently from a solid slab with the same τ and G, so a stack's marker can differ from the shading around it. Sheet-stack mode shades the region our 672 stacks cover from their own runs (blended between neighbouring stacks), with the solid-slab map faded behind it; click inside it to pick the nearest stack, or use the slider for how much light each sheet lets through. The Fresnel limit is the most a clear, uncoated sheet can pass (reflection at its two surfaces); clearer sheets need an anti-reflection coating. Glass and film have no low-e option.</p>
+    <p>Shading: the share of the third Mars year that the top of the pond is at least half liquid (−3.4 °C or warmer for this brine). The longest liquid spell (sols in a row with liquid water, night included) is in the stats under the chart. Colour runs from blue (frozen all year) through green (liquid all year) to red (too warm for photosynthesis, above 45 °C for 20 % of the year or more); the temperature chart uses the same colours against temperature. Striped: the pond reaches 100 °C at some point, where it would boil and the model no longer applies.</p>
+    <p>Click anywhere on the map. The values come from the four nearest model runs; where we checked, they were within about 1 °C of a direct run. Each preset starts at a recommended setting, with and without low-e: among settings that never boil and spend no more than 5 % of the year above 45 °C, the least cover (fewest layers, thinnest) close to the most liquid water. Each marker is coloured by its own result. Aerogels, sheet stacks, glass and rhubarb move along their own line, and every tick on it is a separate run. A stack of sheets holds heat differently from a solid slab with the same τ and G, so a stack's marker can differ from the colour around it. With "Clear plastic sheets" on, the map shows the region our 672 sheet stacks cover, coloured from their own runs, with the slab map faded behind it; click inside it to pick the nearest stack, or use the slider for how much light each sheet lets through. The Fresnel limit is the most a clear, uncoated sheet can pass (reflection at its two surfaces); clearer sheets need an anti-reflection coating. Glass and rhubarb have no low-e option.</p>
     <p>Model: a 1-D heat model of the cover, the pond and ice-rich ground to 45 m depth, run for four Mars years in 2-minute steps. Sunlight, air temperature and sky infrared come from the Mars Climate Database v6.2 (climatology scenario), one repeating climate year. It leaves out walls and edges, plants, and dust or frost on the cover, and treats sunlight as one broad band. The low-e coating's optics are assumed.</p>
     <p>Materials: silica and silanized cellulose aerogel from published values compiled in Pioneer's Memo 1.2 (Wordsworth et al. 2019 used 25 mm of silica aerogel); Pioneer cellulose aerogel measured in our lab; polar bear fur after Leroy et al. 2024; noble rhubarb after Feng et al. 2023. Photos: Wikimedia Commons, credited under each photo.</p>
     <p>Code and data: <a href="https://github.com/Pioneer-Research-Labs/mars-greenhouse-explorer">github.com/Pioneer-Research-Labs/mars-greenhouse-explorer</a>. The repository has the model, the scripts that ran it and built this page, and the climate inputs; fork it to try other covers, places or rules.</p>
@@ -170,8 +169,8 @@ h2 { font: 700 1.3rem/1.2 var(--f-display); color: var(--fg); margin: 0 0 10px; 
     o[k] = Array.from(A.subarray((3 * c + q) * NB, (3 * c + q + 1) * NB), v => v / 10); return o; }, {});
 
   // ---- map geometry ----
-  const GMIN = 0.1, GMAX = 30, OFF = 22;              // map range (W32); OFF: px past the axis for "none" covers
-  const pad = { l: 54, r: 44, t: 10, b: 60 };
+  const GMIN = 0.1, GMAX = 30, OFF = 20;              // map range (W32); OFF: px past the axis for "none" covers
+  const pad = { l: 54, r: 78, t: 10, b: 60 };
   let W = 0, H = 0;
   const xG = G => (G == null || G > GMAX ? W - pad.r + OFF
     : pad.l + (Math.log(Math.max(G, GMIN)) - Math.log(GMIN)) / (Math.log(GMAX) - Math.log(GMIN)) * (W - pad.l - pad.r));
@@ -200,23 +199,26 @@ h2 { font: 700 1.3rem/1.2 var(--f-display); color: var(--fg); margin: 0 0 10px; 
   }
 
   const hex = h => [1, 3, 5].map(k => parseInt(h.slice(k, k + 2), 16));
-  function rampColor(v) {
-    const stops = [[0, hex(css('--ramp0'))], [10, hex(css('--ramp1'))], [50, hex(css('--ramp2'))], [100, hex(css('--ramp3'))]];
-    v = Math.max(0, Math.min(100, v));
-    for (let k = 0; k < stops.length - 1; k++) if (v <= stops[k + 1][0]) {
-      const f = (v - stops[k][0]) / (stops[k + 1][0] - stops[k][0]);
-      return stops[k][1].map((c, q) => Math.round(c + f * (stops[k + 1][1][q] - c)));
-    }
-    return stops[3][1];
-  }
-
+  // One scale for both figures (W39): 0 frozen all year (blue) -> 1 liquid all year (green) ->
+  // 2 too hot (red, 20 %+ of year 3 above 45 °C). A cover's place = liquid share + hot share / 20 %.
+  const STOPS = [0, 0.5, 1, 1.5, 2];
   let PAL = null;                                    // colours read from CSS once per redraw
   function palette() {
-    PAL = { r0: hex(css('--red0')), r1: hex(css('--red1')), boil: [css('--boil'), css('--boil2')] };
+    PAL = { c: ['--c0', '--c1', '--c2', '--c3', '--c4'].map(v => hex(css(v))), boil: [css('--boil'), css('--boil2')] };
   }
-  function shade(v, h) {                             // liquid green, blended toward red with time above 45 °C
-    const w = Math.min(1, Math.max(0, h) / HOT_FULL), g = rampColor(v);
-    return g.map((c, q) => Math.round(c + w * (PAL.r0[q] + w * (PAL.r1[q] - PAL.r0[q]) - c)));
+  function scaleColor(v) {
+    v = Math.max(0, Math.min(2, v));
+    const k = Math.min(STOPS.length - 2, STOPS.findIndex((s, i) => v <= STOPS[i + 1])), f = (v - STOPS[k]) / (STOPS[k + 1] - STOPS[k]);
+    return PAL.c[k].map((c, q) => Math.round(c + f * (PAL.c[k + 1][q] - c)));
+  }
+  const condition = (liq, hot) => Math.min(1, Math.max(0, liq)) + Math.min(1, Math.max(0, hot) / HOT_FULL);
+  function shade(v, h) { return scaleColor(condition(v / 100, h)); }   // v: % of year liquid
+  function tempCondition(T) {                        // the same scale against temperature (right chart)
+    const P = [[-25, 0], [D.t_liquid, 0.5], [15, 1], [HOT, 1.5], [60, 2]];
+    if (T <= P[0][0]) return 0;
+    for (let i = 0; i < P.length - 1; i++) if (T <= P[i + 1][0])
+      return P[i][1] + (T - P[i][0]) / (P[i + 1][0] - P[i][0]) * (P[i + 1][1] - P[i][1]);
+    return 2;
   }
   const outcome = s => (s.boils ? PAL.boil[1] : `rgb(${shade(100 * s.liquid_time, s.hot_time)})`);
   function stackPoly() {                             // outline of every stack we ran (2+ sheets), screen coords
@@ -277,8 +279,6 @@ h2 { font: 700 1.3rem/1.2 var(--f-display); color: var(--fg); margin: 0 0 10px; 
         ctx.fillRect(b * s, a * s, s, s);
       }
     }
-    const rc = $('ramp'); const st = [0, 10, 50, 100].map(v => `rgb(${rampColor(v)}) ${v}%`);
-    rc.style.background = `linear-gradient(90deg, ${st.join(',')})`;
   }
 
   const panelsNow = () => D.panels.map((p, i) => ({ ...p, i })).filter(p => p.lowe === (lowe ? 1 : 0));
@@ -311,6 +311,14 @@ h2 { font: 700 1.3rem/1.2 var(--f-display); color: var(--fg); margin: 0 0 10px; 
     }
     for (const G of [0.1, 0.3, 1, 3, 10, 30])
       el('text', { x: xG(G), y: H - pad.b + 15, 'text-anchor': 'middle' }, ax).textContent = G;
+    const bx = W - 30, defsM = el('defs', {}, svg), cg = el('linearGradient', { id: 'cbar', x1: 0, x2: 0, y1: 1, y2: 0 }, defsM);
+    for (const v of STOPS) el('stop', { offset: v / 2, 'stop-color': `rgb(${scaleColor(v)})` }, cg);
+    el('rect', { x: bx, y: pad.t, width: 11, height: H - pad.t - pad.b, rx: 2, fill: 'url(#cbar)' }, svg);
+    const cbl = { 'font-size': 11, fill: css('--muted'), 'font-family': css('--f-body'), 'text-anchor': 'middle' };
+    for (const [v, lab] of [[0, 'frozen'], [1, 'liquid'], [2, 'too hot']]) {
+      const yy = H - pad.b - v / 2 * (H - pad.t - pad.b), yc = Math.min(H - pad.b - 22, Math.max(pad.t + 22, yy));
+      el('text', { ...cbl, x: bx + 21, y: yc, transform: `rotate(-90 ${bx + 21} ${yc})` }, svg).textContent = lab;
+    }
     el('text', { x: xG(null), y: H - pad.b + 15, 'text-anchor': 'middle' }, ax).textContent = 'none';
     const title = { 'text-anchor': 'middle', 'font-size': 15, 'font-weight': 700, fill: css('--fg'), 'font-family': css('--f-body') };
     el('text', { ...title, x: (pad.l + xG(GMAX)) / 2, y: H - 22 }, svg).textContent = 'Heat loss, G (W/m²K, log scale)';
@@ -408,14 +416,11 @@ h2 { font: 700 1.3rem/1.2 var(--f-display); color: var(--fg); margin: 0 0 10px; 
     const Wt = 600, Ht = 508, p = { l: 60, r: 10, t: 10, b: 46 }, LO = -90, HI = 110;
     const x = k => p.l + k / (n - 1) * (Wt - p.l - p.r), y = v => p.t + (HI - Math.max(LO, Math.min(HI, v))) / (HI - LO) * (Ht - p.t - p.b);
     const defs = el('defs', {}, svg);
-    const fz = el('linearGradient', { id: 'fz', x1: 0, x2: 0, y1: 0, y2: 1 }, defs);
-    el('stop', { offset: 0, 'stop-color': css('--cold'), 'stop-opacity': 0.08 }, fz); el('stop', { offset: 1, 'stop-color': css('--cold'), 'stop-opacity': 0.32 }, fz);
-    el('rect', { x: p.l, y: y(D.t_liquid), width: Wt - p.l - p.r, height: y(-22) - y(D.t_liquid), fill: 'url(#fz)' }, svg);
-    el('rect', { x: p.l, y: y(-22), width: Wt - p.l - p.r, height: y(LO) - y(-22), fill: css('--cold'), opacity: 0.32 }, svg);
-    const hg = el('linearGradient', { id: 'hotg', x1: 0, x2: 0, y1: y(HI), y2: y(35), gradientUnits: 'userSpaceOnUse' }, defs);
-    for (const [T, o] of [[HI, 0.45], [BOIL, 0.38], [60, 0.26], [HOT, 0.14], [35, 0]])
-      el('stop', { offset: (y(T) - y(HI)) / (y(35) - y(HI)), 'stop-color': css('--hot'), 'stop-opacity': o }, hg);
-    el('rect', { x: p.l, y: y(HI), width: Wt - p.l - p.r, height: y(35) - y(HI), fill: 'url(#hotg)' }, svg);
+    const tg = el('linearGradient', { id: 'tgrad', x1: 0, x2: 0, y1: y(HI), y2: y(LO), gradientUnits: 'userSpaceOnUse' }, defs);
+    for (let T = HI; T >= LO; T -= 5)                 // same scale as the map, against temperature
+      el('stop', { offset: (y(T) - y(HI)) / (y(LO) - y(HI)), 'stop-color': `rgb(${scaleColor(tempCondition(T))})`, 'stop-opacity': 0.34 }, tg);
+    el('rect', { x: p.l, y: y(HI), width: Wt - p.l - p.r, height: y(LO) - y(HI), fill: 'url(#tgrad)' }, svg);
+    el('line', { x1: p.l, x2: Wt - p.r, y1: y(BOIL), y2: y(BOIL), stroke: css('--fg'), 'stroke-width': 0.8, 'stroke-dasharray': '3 3', opacity: 0.5 }, svg);
     const ax = el('g', { fill: css('--muted'), 'font-size': 11, 'font-family': css('--f-mono') }, svg);
     for (const v of [-80, -40, 0, 40, 80]) {
       el('line', { x1: p.l, x2: Wt - p.r, y1: y(v), y2: y(v), stroke: css('--rule'), 'stroke-width': v === 0 ? 1.2 : 0.6 }, svg);
@@ -434,9 +439,10 @@ h2 { font: 700 1.3rem/1.2 var(--f-display); color: var(--fg); margin: 0 0 10px; 
     el('text', { x: p.l + 29, y: p.t + 16.5 }, key).textContent = 'daily low to high';
     el('line', { x1: p.l + 128, x2: p.l + 144, y1: p.t + 12.5, y2: p.t + 12.5, stroke: css('--fg'), 'stroke-width': 1.3 }, key);
     el('text', { x: p.l + 149, y: p.t + 16.5 }, key).textContent = 'daily mean';
-    el('text', { x: Wt - p.r - 4, y: y(-12), 'text-anchor': 'end', fill: css('--cold'), 'font-size': 12 }, svg).textContent = 'Mostly frozen';
-    el('text', { x: Wt - p.r - 4, y: y(104), 'text-anchor': 'end', fill: css('--hot'), 'font-size': 12 }, svg).textContent = 'Boiling';
-    el('text', { x: Wt - p.r - 4, y: y(50), 'text-anchor': 'end', fill: css('--hot'), 'font-size': 12 }, svg).textContent = 'Too warm for photosynthesis';
+    const band = { 'text-anchor': 'end', fill: css('--fg'), 'font-size': 12, opacity: 0.75 };
+    el('text', { ...band, x: Wt - p.r - 4, y: y(-30) }, svg).textContent = 'Mostly frozen';
+    el('text', { ...band, x: Wt - p.r - 4, y: y(104) }, svg).textContent = 'Boiling';
+    el('text', { ...band, x: Wt - p.r - 4, y: y(52) }, svg).textContent = 'Too warm for photosynthesis';
     let up = '', dn = '';
     for (let k = 0; k < n; k++) up += `${k ? 'L' : 'M'}${x(k).toFixed(1)},${y(S.max[k]).toFixed(1)}`;
     for (let k = n - 1; k >= 0; k--) dn += `L${x(k).toFixed(1)},${y(S.min[k]).toFixed(1)}`;
@@ -510,7 +516,7 @@ h2 { font: 700 1.3rem/1.2 var(--f-display); color: var(--fg); margin: 0 0 10px; 
   }
   function select(s) { sel = s; refresh(); }
   function setMode(m, go = true) {
-    mode = m; $('m-slab').setAttribute('aria-pressed', m === 'slab'); $('m-stack').setAttribute('aria-pressed', m === 'stack');
+    mode = m; $('stackmode').checked = m === 'stack';
     $('t1row').hidden = m !== 'stack';
     const ms = sel.kind === 'mat' ? D.materials.find(q => q.id === sel.id) : null;
     if (m === 'stack' && sel.kind !== 'panel')         // carry a stack preset over; otherwise start at 92 %, 12 sheets
@@ -527,8 +533,7 @@ h2 { font: 700 1.3rem/1.2 var(--f-display); color: var(--fg); margin: 0 0 10px; 
     const T1 = Math.round(+e.target.value) / 100, N = sel.kind === 'panel' ? D.panels[sel.i].N : 8;
     select({ kind: 'panel', i: stackRun(T1, N).i });
   });
-  $('m-slab').addEventListener('click', () => setMode('slab'));
-  $('m-stack').addEventListener('click', () => setMode('stack'));
+  $('stackmode').addEventListener('change', e => setMode(e.target.checked ? 'stack' : 'slab'));
   $('lowe').addEventListener('change', e => {
     lowe = e.target.checked;
     if (sel.kind === 'panel') {                       // same stack with or without low-e, if it exists
