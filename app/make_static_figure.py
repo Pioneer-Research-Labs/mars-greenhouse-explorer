@@ -4,7 +4,7 @@ view of the page (plain covers, no low-e), labelled presets. Reads app/mockup/da
 same interpolation as the page (bilinear in tau and log tau/G between slab runs).
 
 Writes app/figures/explorer_map.png (map only, 1600 px wide) and
-app/figures/explorer_figure.png (map plus the four-year pond temperature of SHOW, ringed on
+app/figures/explorer_figure.png (map plus the four-year internal temperature of SHOW, ringed on
 the map, as the page's right-hand chart).
 Usage: python make_static_figure.py
 """
@@ -147,12 +147,12 @@ def draw_map(fig, ax, ring=None):
     for s in ('top', 'right'):
         ax.spines[s].set_visible(False)
     cb = fig.colorbar(im, ax=ax, fraction=0.04, pad=0.12, ticks=[0, 1, 2])
-    cb.ax.set_yticklabels(['frozen', 'mostly liquid', 'too hot'], fontsize=11)
+    cb.ax.set_yticklabels(['frozen', 'mostly\nliquid', 'too hot'], fontsize=11)
     cb.outline.set_visible(False)
     from matplotlib.lines import Line2D
     from matplotlib.patches import Patch
     handles = [Line2D([], [], ls='--', color=INK, label='100 days in a row with liquid water'),
-               Patch(facecolor='#e2ddd3', edgecolor='#6b6459', hatch='////', lw=0, label='Pond reaches boiling')]
+               Patch(facecolor='#e2ddd3', edgecolor='#6b6459', hatch='////', lw=0, label='Water boils')]
     ax.legend(handles=handles, loc='lower right', bbox_to_anchor=(0.97, 0.03), frameon=True, framealpha=0.85, facecolor=BG, edgecolor='none', fontsize=9.5)
     if ring:
         t, g = preset_points()[ring][:2]
@@ -215,18 +215,18 @@ def main():
     OUT.parent.mkdir(exist_ok=True)
     fig, ax = plt.subplots(figsize=(8, 5.6), dpi=200, facecolor=BG)                 # map only
     draw_map(fig, ax)
-    footer(fig, 'Brine pond at 40°N on Mars, third model year, covers without low-e coating.')
+    footer(fig, 'Ice-rich regolith at 40°N on Mars, third model year, covers without low-e coating.')
     fig.tight_layout(rect=(0, 0.06, 1, 1))
     fig.savefig(OUT, facecolor=BG)
     plt.close(fig)
     print('wrote', OUT)
 
     fig, (ax, at) = plt.subplots(1, 2, figsize=(15, 6.2), dpi=160, facecolor=BG,       # map + chart
-                                 gridspec_kw=dict(width_ratios=[1.25, 1], wspace=0.28))
+                                 gridspec_kw=dict(width_ratios=[1.25, 1], wspace=0.33))
     draw_map(fig, ax, ring=SHOW)
     ax.set_title('Light through vs heat loss', fontsize=15, fontweight='bold', loc='left', color=INK)
     draw_temp(at)
-    footer(fig, 'Brine pond at 40°N on Mars, covers without low-e coating. Map: third model year. '
+    footer(fig, 'Ice-rich regolith at 40°N on Mars, covers without low-e coating. Map: third model year. '
            'Circled cover: its internal temperature over four model years.')
     fig.subplots_adjust(left=0.06, right=0.98, top=0.92, bottom=0.2)
     fig.savefig(OUT2, facecolor=BG)
