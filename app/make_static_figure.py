@@ -21,6 +21,8 @@ HERE = Path(__file__).resolve().parent
 D = json.loads((HERE / 'mockup' / 'data.json').read_text())
 OUT = HERE / 'figures' / 'explorer_map.png'
 OUT2 = HERE / 'figures' / 'explorer_figure.png'
+OUT3 = HERE / 'figures' / 'explorer_figure_clean.png'               # for the post (W44): axes and 3 labels only
+CLEAN = ('silica_aerogel', 'pioneer_cellulose_aerogel', 'ca_sheets')
 SHOW = 'silica_aerogel'                                             # preset for the chart, at its default
 EPS = '0.9'                                                         # plain covers (page default)
 GMIN, GMAX, GOFF = 0.1, 30.0, 44.0                                  # as the page; GOFF: "none" covers, just off the axis
@@ -93,7 +95,7 @@ def outcome(s):
     return SCALE(float(condition(s['liquid_time'], s['hot_time'])) / 2)[:3]
 
 
-def draw_map(fig, ax, ring=None):
+def draw_map(fig, ax, ring=None, clean=False):
     lg = np.linspace(np.log(GMIN), np.log(GMAX), 700)                # map range only: no sawtooth edges
     G, tau = np.meshgrid(np.exp(lg), np.linspace(0.02, 1.0, 500))
     liq = 100 * interp(grid_field('liquid'), tau, G)
@@ -112,12 +114,13 @@ def draw_map(fig, ax, ring=None):
                 hatches=['////'])
     ax.contourf(G, tau, np.where(boil & np.isfinite(liq), 1.0, np.nan), levels=[0.5, 1.5], colors=['#cfc9be'],
                 alpha=0.6)
-    ok = np.where(boil, np.nan, spell)
-    ax.contour(G, tau, ok, levels=[100], colors=INK, linestyles='--', linewidths=1.3)
+    if not clean:
+        ok = np.where(boil, np.nan, spell)
+        ax.contour(G, tau, ok, levels=[100], colors=INK, linestyles='--', linewidths=1.3)
 
     pts = preset_points()
     for mid, (t, g, grp, text, summ) in pts.items():
-        if mid not in LABELS:                                  # other sheet stacks: page only
+        if mid not in LABELS or (clean and mid not in CLEAN):   # other sheet stacks: page only
             continue
         x = GOFF if g is None or g > GMAX else g
         kw = dict(s=60, zorder=5, linewidths=1.5, facecolors=[outcome(summ)], edgecolors=INK, clip_on=False)
@@ -134,14 +137,15 @@ def draw_map(fig, ax, ring=None):
     ticks = [0.1, 0.3, 1, 3, 10, 30]
     ax.set_xticks(ticks)
     ax.set_xticklabels([f'{v:g}' for v in ticks])
-    ax.annotate('none', (GOFF, 0), xycoords=('data', 'axes fraction'), xytext=(0, -14), textcoords='offset points',
-                ha='center', va='top', fontsize=11, color=MUTED, annotation_clip=False)
+    if not clean:
+        ax.annotate('none', (GOFF, 0), xycoords=('data', 'axes fraction'), xytext=(0, -14), textcoords='offset points',
+                    ha='center', va='top', fontsize=11, color=MUTED, annotation_clip=False)
     ax.minorticks_off()
     ax.set_yticks(np.arange(0, 1.01, 0.2))
     ax.set_yticklabels([f'{int(v * 100)}%' for v in np.arange(0, 1.01, 0.2)])
     ax.set_xlabel('Heat loss, G (W/m²K, log scale)', fontsize=13, fontweight='bold', labelpad=6)
     ax.set_ylabel('% Light Through, τ', fontsize=13, fontweight='bold')
-    for xa, text, ha in ((0, '← more insulation', 'left'), (1, 'less insulation →', 'right')):
+    for xa, text, ha in (() if clean else ((0, '← more insulation', 'left'), (1, 'less insulation →', 'right'))):
         ax.annotate(text, (xa, 0), xycoords='axes fraction', xytext=(0, -40), textcoords='offset points',
                     ha=ha, va='top', fontsize=9.5, color=MUTED)
     for s in ('top', 'right'):
@@ -153,7 +157,8 @@ def draw_map(fig, ax, ring=None):
     from matplotlib.patches import Patch
     handles = [Line2D([], [], ls='--', color=INK, label='100 days in a row with liquid water'),
                Patch(facecolor='#e2ddd3', edgecolor='#6b6459', hatch='////', lw=0, label='Water boils')]
-    ax.legend(handles=handles, loc='lower right', bbox_to_anchor=(0.97, 0.03), frameon=True, framealpha=0.85, facecolor=BG, edgecolor='none', fontsize=9.5)
+    if not clean:
+        ax.legend(handles=handles, loc='lower right', bbox_to_anchor=(0.97, 0.03), frameon=True, framealpha=0.85, facecolor=BG, edgecolor='none', fontsize=9.5)
     if ring:
         t, g = preset_points()[ring][:2]
         ax.scatter([g], [t], s=330, facecolors='none', edgecolors=INK, linewidths=1.8, zorder=7)
@@ -166,7 +171,7 @@ def show_series():
     return m, t['runs'][EPS] if 'thick' in m else t['runs']['fixed']
 
 
-def draw_temp(ax):
+def draw_temp(ax, clean=False):
     """The page's right-hand chart: 5-sol bins, band = lowest daily low to highest daily high, line = mean."""
     m, run = show_series()
     S, s = run['series'], run['summary']
@@ -184,8 +189,9 @@ def draw_temp(ax):
         ax.axvline(yr, color='#e2ded6', lw=0.8, zorder=0)
     ax.axhline(0, color='#cfc9be', lw=1)
     kw = dict(ha='right', fontsize=9.5, color=INK, alpha=0.75, transform=ax.get_yaxis_transform())
-    ax.text(0.99, -48, 'Mostly frozen', **kw)
-    ax.text(0.99, 78, 'Too warm for photosynthesis', **kw)
+    if not clean:
+        ax.text(0.99, -48, 'Mostly frozen', **kw)
+        ax.text(0.99, 78, 'Too warm for photosynthesis', **kw)
     ax.set_xlim(0, n * step / Y)
     ax.set_ylim(LO, HI)
     ax.set_xticks([0.5, 1.5, 2.5, 3.5])
@@ -197,6 +203,8 @@ def draw_temp(ax):
     ax.set_ylabel('Internal temperature, °C', fontsize=13, fontweight='bold')
     for side in ('top', 'right'):
         ax.spines[side].set_visible(False)
+    if clean:
+        return
     ax.legend(loc='lower right', frameon=False, fontsize=9.5, ncol=2)
     lab = f"{m['label']}, {unit(m, m['L0'])}" if 'thick' in m else m['label']
     ax.set_title(f"Internal temperature: {lab}", fontsize=15, fontweight='bold', loc='left', color=INK)
@@ -232,6 +240,15 @@ def main():
     fig.savefig(OUT2, facecolor=BG)
     plt.close(fig)
     print('wrote', OUT2)
+
+    fig, (ax, at) = plt.subplots(1, 2, figsize=(15, 6.2), dpi=160, facecolor=BG,       # clean, for the post
+                                 gridspec_kw=dict(width_ratios=[1.25, 1], wspace=0.33))
+    draw_map(fig, ax, ring=SHOW, clean=True)
+    draw_temp(at, clean=True)
+    fig.subplots_adjust(left=0.06, right=0.98, top=0.97, bottom=0.12)
+    fig.savefig(OUT3, facecolor=BG)
+    plt.close(fig)
+    print('wrote', OUT3)
 
 
 if __name__ == '__main__':
