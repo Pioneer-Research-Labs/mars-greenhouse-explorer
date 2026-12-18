@@ -1,14 +1,14 @@
 # Mars Greenhouse Explorer
 
-An interactive figure and the model behind it: how warm a brine pond under a greenhouse cover
-gets at 40°N on Mars, and how much of the year it holds liquid water, for covers ranging from
-aerogels and stacks of plastic sheets to glass, polar bear fur and noble rhubarb.
+An interactive figure and the model behind it: how warm salty, ice-rich regolith under a
+greenhouse cover gets at 40°N on Mars, and how much of the year its water stays liquid, for covers
+ranging from aerogels and stacks of plastic sheets to glass, polar bear fur and noble rhubarb.
 
 **Live page:** https://pioneer-research-labs.github.io/mars-greenhouse-explorer/
 
 Made by [Pioneer Labs](https://www.pioneer-labs.org/) for the post on warming Mars with biology.
 
-![Map of covers and the pond temperature under silica aerogel](app/figures/explorer_figure.png)
+![Map of covers and the internal temperature under silica aerogel](app/figures/explorer_figure.png)
 
 ## What the figure shows
 
@@ -18,46 +18,55 @@ Every cover is reduced to two numbers:
 - **G, heat loss:** how much heat leaks out through the cover, in W/m²K (watts per square
   metre per kelvin of temperature difference). Lower is better insulation.
 
-The map shades each (τ, G) by the share of the third simulated Mars year that the top of the
-pond is liquid. Liquid means at least half of the pond water is liquid on the brine's freezing
-curve, which is −3.4 °C or warmer. The shading turns red as the pond spends more of the year above
-45 °C (too warm for photosynthesis; full red at 20 % of the year). Striped covers reach 100 °C at
-some point, where the pond would boil and the model no longer applies. For each cover the page also
-gives the longest liquid spell (sols in a row with liquid water, night included); the static images
-in `app/figures/` mark where that reaches 100 sols with a dashed line. The map covers G from 0.1 to
-30 W/m²K; anything that insulates less sits in the "none" column.
+The map colours each (τ, G) on one scale from pale blue through green to red:
 
-Clicking the map in slab mode interpolates between the four nearest model runs (bilinear in τ and
-log τ/G). Preset markers are coloured by their own run. A stack of sheets holds heat differently from
-a solid slab with the same τ and G, so in sheet-stack mode the region our 672 stacks cover is shaded
-from the stack runs themselves, and a click picks the nearest stack. Each preset starts at a
-recommended setting, one for plain covers and one for low-e: among settings that never boil and
-spend no more than 5 % of the year above 45 °C, the least cover (fewest layers, thinnest) within
-5 points of the most liquid water.
+- **Blue to green:** the share of the third simulated Mars year that the top of the regolith is
+  liquid, full green from 60 % of the year. Liquid means at least half the water is liquid on the
+  brine's freezing curve, which is −3.4 °C or warmer.
+- **Green to red:** the share of the year above 45 °C, too warm for photosynthesis; full red at
+  20 % of the year.
+- **Striped:** the water reaches 100 °C at some point and would boil. The model no longer applies.
 
-The "Similar Earth Environment" photo is the place whose climate is closest to the pond's in the
-third year: annual mean, warmest and coldest month (twelfths of the Mars year), compared with
-weather-station normals (`precompute/earth_bins.py`, sources listed there). Ponds that spend more
-than 5 % of the year above 45 °C get a hot-spring photo instead, matched on the water temperature. On 20 check runs between grid points, the interpolated year-3 mean and maximum were within
-0.7 °C of a direct run. Every preset, thickness, sheet count, bract and pane count shown is its own
-model run.
+The temperature chart on the page uses the same colours against temperature. For each cover the
+page also gives the longest liquid spell (sols in a row with liquid water, night included). The
+detailed static image (`app/figures/explorer_figure.png`) marks where that reaches 100 sols with a
+dashed line; `explorer_figure_clean.png` is the same figure with only axes and three labels. The
+map covers G from 0.1 to 30 W/m²K; anything that insulates less sits in the "none" column.
+
+Clicking the map interpolates between the four nearest model runs (bilinear in τ and log τ/G). On
+20 check runs between grid points (24 run, 4 of them boil), the interpolated year-3 mean and
+maximum were within 0.7 °C of a direct run. Preset markers are coloured by their own run. A stack of clear sheets traps
+heat differently from a single solid layer with the same τ and G, so with "Clear plastic sheets"
+ticked the region our 672 stacks cover is coloured from the stack runs themselves, and a click
+picks the nearest stack. A slider sets the light each sheet lets through, with a mark at the
+Fresnel limit for an uncoated sheet (92.5 %).
+
+Each preset starts at a recommended setting, one for plain covers and one for low-e: among
+settings that never boil and spend no more than 5 % of the year above 45 °C (10 % if nothing else
+reaches 25 % liquid), the least cover (fewest layers, thinnest) within 5 points of the most liquid
+water. Every preset, thickness, sheet count, bract and pane count shown is its own model run.
+
+The "Similar Earth Environment" photo is the place whose climate is closest to the regolith's in
+the third year: annual mean, warmest and coldest month (twelfths of the Mars year), compared with
+weather-station normals (`precompute/earth_bins.py`, sources listed there). Covers that spend more
+than 5 % of the year above 45 °C get a hot-spring photo instead, and covers that boil get Dallol.
 
 ## The model
 
-A one-dimensional heat model of a sealed greenhouse over a pond, stepped every 2 minutes for four
+A one-dimensional heat model of a sealed greenhouse over ice-rich regolith, stepped every 2 minutes for four
 Mars years (2,675 sols):
 
 - **Cover.** Either a solid slab (10 nodes; light by Beer-Lambert at the true sun angle, diffuse
   light at its hemispherical average) or a stack of sheets with gas gaps (Fresnel reflection,
   absorption and scattering per sheet, conduction, convection and radiation across each gap).
   Optional low-e coating (emissivity 0.10; its optics are assumed).
-- **Inside.** Sealed air with water vapour; vapour evaporates from the pond and condenses on the
+- **Inside.** Sealed air with water vapour; vapour evaporates from the surface and condenses on the
   underside of the cover, carrying heat.
-- **Pond and ground.** 0.5 m of regolith and water ice, 50/50 by volume, with ice-rich ground of
+- **Regolith and ground.** A top 0.5 m of regolith and water ice, 50/50 by volume, with ice-rich ground of
   the same mix below it to a fixed-temperature bottom at 45.5 m. The water is a brine (Pioneer's
   DMM medium at 80X) that freezes gradually along a curve computed with PHREEQC 3.8.6 and a
-  perchlorate-extended FREZCHEM database (`DMM_freezing_results/`). Pond albedo 0.13 when liquid,
-  0.20 when frozen; light the pond reflects can bounce back off the cover.
+  perchlorate-extended FREZCHEM database (`DMM_freezing_results/`). Surface albedo 0.13 when liquid,
+  0.20 when frozen; light the surface reflects can bounce back off the cover.
 - **Climate.** Sunlight, air temperature 10 m above the surface and sky infrared come from the
   Mars Climate Database v6.2, climatology scenario, as zonal means at the site latitude, by season
   and hour. Sun angle and top-of-atmosphere sunlight come from the model's own orbit. Surface
@@ -68,8 +77,8 @@ Mars years (2,675 sols):
 plants, dust or frost on the cover, and wavelength detail (sunlight is one broad band).
 
 Under the design of Wordsworth et al. 2019 (25 mm silica aerogel, 40°N) this model gives a year-3
-mean pond temperature of 12 °C. Their own model, run from their published code, gives about 15 °C
-for the ground just under the cover. Ours includes things theirs leaves out (pond albedo, air under
+mean temperature of 12 °C at the top of the regolith. Their own model, run from their published code, gives about 15 °C
+for the ground just under the cover. Ours includes things theirs leaves out (surface albedo, air under
 the cover, the day and night cycle); theirs has ice-rich ground to 80 m.
 
 ## Repository layout
@@ -105,19 +114,21 @@ That runs a 30-sol test of 25 mm silica aerogel and writes `precompute/runs_test
 | `slab:<τ>:<G>:<ε>` | Generic slab; ε is the outer emissivity, 0.9 plain or 0.1 low-e |
 | `mat:<material>:<thickness mm>:<ε>` | Aerogel slab from its conductivity and extinction (`run_grid.MEMO_MATERIALS`) |
 | `panel:<T1>:<sheets>:<low-e 0/1>` | Stack of 200 µm sheets, T1 light through each, 20 mm gaps |
-| `glazing:glass<n>`, `glazing:pe1`, ... | Glass panes and plastic films (`products.GLAZING`) |
+| `glazing:glass<n>` | Glass, n = 1 to 12 panes of 3 mm (`products.GLAZING`) |
 | `rhubarb:0.70:<bracts>` | Noble rhubarb bracts |
-| `fur:best`, `open_pond` | Polar bear fur; no cover |
+| `fur:best`, `open_pond` | Polar bear fur; no cover (the key name is historical) |
 
-The full set behind the page is 2,267 runs (18.5 hours on 86 cores) plus 17 rhubarb and glass
-runs. The job lists are `precompute/jobs*.csv`; the presets are listed in `precompute/gate_v3.py`
-(`PRESETS`), plus `rhubarb:0.70:1` and `:3` to `:8` and `glazing:glass3` to `glass12`:
+The full set behind the page is 2,284 runs: 2,104 in the τ–G and sheet-stack grid, 120 aerogel
+thicknesses, 36 presets (glass, rhubarb, fur, no cover) and 24 check runs between grid points
+(about 18.5 hours on 86 cores for the grid). The job lists are `precompute/jobs*.csv`; the presets
+are listed in `precompute/gate_v3.py` (`PRESETS`), plus `rhubarb:0.70:1` to `:8` and
+`glazing:glass1` to `glass12`:
 
 ```
 python run_grid.py run                                            # slab and panel grid -> runs/
 ML_JOBS=jobs_materials.csv ML_OUT=runs_materials python run_grid.py run
 ML_JOBS=jobs_holdout.csv ML_OUT=runs_holdout python run_grid.py run
-ML_OUT=runs_presets python run_grid.py run open_pond fur:best glazing:pe1 glazing:glass2   # and the rest
+ML_OUT=runs_presets python run_grid.py run open_pond fur:best glazing:glass2 rhubarb:0.70:1   # and the rest
 ```
 
 `ML_WORKERS` caps the number of parallel runs. Then rebuild the page data and site:
@@ -140,10 +151,10 @@ latitude. The model's raw runs are not in this repository (1.7 GB); `docs/data.j
   release 1, 2023), data.nas.nasa.gov/mcmcref.
 - Wordsworth, Kerber and Cockell 2019, Nature Astronomy 3, 898–903 (silica aerogel design).
 - Feng et al. 2023, Communications Biology 6, 706 (noble rhubarb bracts).
-- Leroy et al. 2024 (polar bear fur).
+- Leroy et al. 2024 (polar bear fur), www.mdpi.com/2673-7248/4/4/29.
 - Abraham et al. 2023, Nature Energy 8, 381 (silanized cellulose aerogel).
-- Aerogel properties: values compiled in Pioneer Labs' Memo 1.2; Pioneer cellulose aerogel
-  measured in our lab.
+- Silica aerogel properties: values compiled in Pioneer Labs' Memo 1.2. Pioneer cellulose
+  aerogel: measured in our lab, about 10 mm: 61 % light through, 1.16 W/m²K.
 - Photos: Wikimedia Commons, credited on the page (`app/mockup/photo_credits.json`).
 
 `app/export_repo.py` and `app/publish.sh` are the maintainers' tools for copying the project into
