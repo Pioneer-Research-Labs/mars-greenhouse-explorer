@@ -116,7 +116,7 @@ That runs a 30-sol test of 25 mm silica aerogel and writes `precompute/runs_test
 | `panel:<T1>:<sheets>:<low-e 0/1>` | Stack of 200 µm sheets, T1 light through each, 20 mm gaps |
 | `glazing:glass<n>` | Glass, n = 1 to 12 panes of 3 mm (`products.GLAZING`) |
 | `rhubarb:0.70:<bracts>` | Noble rhubarb bracts |
-| `fur:best`, `open_pond` | Polar bear fur; no cover (the key name is historical) |
+| `fur:best`, `open_pond` | Polar bear fur; no cover |
 
 The full set behind the page is 2,284 runs: 2,104 in the τ–G and sheet-stack grid, 120 aerogel
 thicknesses, 36 presets (glass, rhubarb, fur, no cover) and 24 check runs between grid points
